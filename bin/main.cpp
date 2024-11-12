@@ -1,45 +1,58 @@
+#include <cstdio>
+#include <cstdlib>
 #include <functional>
-#include <lib/ArgParser.h>
 
 #include <iostream>
 #include <numeric>
+#include <expected>
 
-struct Options {
-    bool sum = false;
-    bool mult = false;
-};
+#include "lib/ArgParser.h"
+
+#include <string>
+#include <sstream>
+#include <fstream>
+#include <vector>
+
+#define ASSERT_EQ(v1, v2) std::cout << #v1 " =? " #v2 " | " << ((v1) == (v2)) << std::endl;
+#define ASSERT_TRUE(v) ASSERT_EQ(v, true)
+#define ASSERT_FALSE(v) ASSERT_EQ(v, false)
+
+std::vector<std::string> SplitString(const std::string& str) {
+    std::istringstream iss(str);
+
+    std::vector<std::string> res;
+    while (!iss.eof()) {
+        std::string s; iss >> s;
+        res.push_back(s);
+    }
+
+    return res;
+}
 
 int main(int argc, char** argv) {
-    Options opt;
-    std::vector<int> values;
+    ArgumentParser::ArgParser parser("My Parser");
+    parser.AddHelp('h', "help", "Some Description about program");
+    parser.AddStringArgument('i', "input", "File path for input file");
+    parser.AddStringArgument('o', "output", "File path for output directory");
+    parser.AddFlag('s', "flag1", "Read first number");
+    parser.AddFlag('p', "flag2", "Read second number");
+    parser.AddIntArgument("number", "Some Number");
 
-    ArgumentParser::ArgParser parser("Program");
-    parser.AddIntArgument("N").MultiValue(1).Positional().StoreValues(values);
-    parser.AddFlag("sum", "add args").StoreValue(opt.sum);
-    parser.AddFlag("mult", "multiply args").StoreValue(opt.mult);
-    parser.AddHelp('h', "help", "Program accumulate arguments");
-
-    if(!parser.Parse(argc, argv)) {
-        std::cout << "Wrong argument" << std::endl;
-        std::cout << parser.HelpDescription() << std::endl;
-        return 1;
+    auto res = parser.Parse(SplitString("app --number 2 -s -i test -o=test"));
+    if (!res) {
+        std::cout << res.Error() << std::endl;
+        return EXIT_FAILURE;
     }
 
-    if(parser.Help()) {
-        std::cout << parser.HelpDescription() << std::endl;
-        return 0;
+    if (parser.GetFlag("flag1")) {
+      parser.AddIntArgument("first", "First Number");
+    } else if (parser.GetFlag("flag2")) {
+      parser.AddIntArgument("second", "Second Number");
     }
-
-    if(opt.sum) {
-        std::cout << "Result: " << std::accumulate(values.begin(), values.end(), 0) << std::endl;
-    } else if(opt.mult) {
-        std::cout << "Result: " << std::accumulate(values.begin(), values.end(), 1, std::multiplies<int>()) << std::endl;
-    } else {
-        std::cout << "No one options had chosen" << std::endl;
-        std::cout << parser.HelpDescription();
-        return 1;
+    res = parser.Parse(SplitString("app --number 2 -s -i test -o=test --first=52"));
+    if (!res) {
+        std::cout << res.Error() << std::endl;
+        return EXIT_FAILURE;
     }
-
-    return 0;
-
+    ASSERT_EQ(parser.GetIntValue("first"), 52);
 }

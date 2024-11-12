@@ -2,7 +2,7 @@
 #include <fstream>
 
 #include <gtest/gtest.h>
-#include <lib/ArgParser.h>
+#include "..\lib\ArgParser.h"
 
 using namespace ArgumentParser;
 
