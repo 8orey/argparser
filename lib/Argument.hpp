@@ -9,9 +9,9 @@
 #include <vector>
 #include <expected>
 
-#include "Result.hpp"
-#include "BuilderConfig.hpp"
-#include "FromString.hpp"
+#include "lib/Result.hpp"
+#include "lib/BuilderConfig.hpp"
+#include "lib/FromString.hpp"
 
 namespace ArgumentParser {
 

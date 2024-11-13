@@ -5,10 +5,9 @@
 #include <variant>
 #include <memory>
 
-#include "Result.hpp"
-#include "BuilderConfig.hpp"
-#include "Argument.hpp"
-
+#include "lib/Result.hpp"
+#include "lib/BuilderConfig.hpp"
+#include "lib/Argument.hpp"
 
 namespace ArgumentParser {
 

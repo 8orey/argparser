@@ -7,7 +7,7 @@
 #include <system_error>
 #include <utility>
 
-#include "Result.hpp"
+#include "lib/Result.hpp"
 
 namespace ArgumentParser {
 

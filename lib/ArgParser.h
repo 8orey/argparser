@@ -8,9 +8,9 @@
 #include <vector>
 #include <unordered_map>
 
-#include "Argument.hpp"
-#include "Builder.hpp"
-#include "Result.hpp"
+#include "lib/Argument.hpp"
+#include "lib/Builder.hpp"
+#include "lib/Result.hpp"
 
 namespace ArgumentParser {
 
@@ -115,13 +115,6 @@ public:
         auto res = new_builder.build();
         help_arg = *std::dynamic_pointer_cast<Argument<bool>>(res.Unwrap());
     };
-
-    // Builder<bool>& AddHelp(
-    //     string_ref full_name,
-    //     string_ref description = ""
-    // ) {
-    //     return AddArgument<bool>(full_name, description);
-    // };
 
     Result<void, std::string> Parse(std::vector<std::string> const& args);
 

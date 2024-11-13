@@ -4,10 +4,10 @@
 #include <vector>
 #include <iostream>
 
-#include "ArgParser.h"
-#include "Argument.hpp"
-#include "Builder.hpp"
-#include "Result.hpp"
+#include "lib/ArgParser.h"
+#include "lib/Argument.hpp"
+#include "lib/Builder.hpp"
+#include "lib/Result.hpp"
 
 namespace ArgumentParser {
 

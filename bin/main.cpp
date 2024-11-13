@@ -4,7 +4,6 @@
 
 #include <iostream>
 #include <numeric>
-#include <expected>
 
 #include "lib/ArgParser.h"
 
@@ -12,6 +11,8 @@
 #include <sstream>
 #include <fstream>
 #include <vector>
+
+#include <expected>
 
 #define ASSERT_EQ(v1, v2) std::cout << #v1 " =? " #v2 " | " << ((v1) == (v2)) << std::endl;
 #define ASSERT_TRUE(v) ASSERT_EQ(v, true)
@@ -30,6 +31,7 @@ std::vector<std::string> SplitString(const std::string& str) {
 }
 
 int main(int argc, char** argv) {
+
     ArgumentParser::ArgParser parser("My Parser");
     parser.AddHelp('h', "help", "Some Description about program");
     parser.AddStringArgument('i', "input", "File path for input file");
