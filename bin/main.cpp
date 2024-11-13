@@ -40,21 +40,6 @@ int main(int argc, char** argv) {
     parser.AddFlag('p', "flag2", "Read second number");
     parser.AddIntArgument("number", "Some Number");
 
-    auto res = parser.Parse(SplitString("app --number 2 -s -i test -o=test"));
-    if (!res) {
-        std::cout << res.Error() << std::endl;
-        return EXIT_FAILURE;
-    }
 
-    if (parser.GetFlag("flag1")) {
-      parser.AddIntArgument("first", "First Number");
-    } else if (parser.GetFlag("flag2")) {
-      parser.AddIntArgument("second", "Second Number");
-    }
-    res = parser.Parse(SplitString("app --number 2 -s -i test -o=test --first=52"));
-    if (!res) {
-        std::cout << res.Error() << std::endl;
-        return EXIT_FAILURE;
-    }
-    ASSERT_EQ(parser.GetIntValue("first"), 52);
+    std::cout << parser.HelpDescription() << std::endl;
 }

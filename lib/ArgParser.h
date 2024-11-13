@@ -165,7 +165,7 @@ public:
     };
 
     bool Help() {return need_help;}
-    std::string HelpDescription() { return "asdad"; }
+    std::string HelpDescription();
 
 private:
     const std::string parser_name;

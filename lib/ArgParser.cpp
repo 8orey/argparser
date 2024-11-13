@@ -3,13 +3,14 @@
 #include "lib/Argument.hpp"
 #include "lib/Builder.hpp"
 #include "lib/Result.hpp"
+#include <sstream>
+#include <stdexcept>
 
 namespace ArgumentParser {
 
 ArgParser::ArgParser(string_ref name):
     parser_name(name)
 {}
-
 
 Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& context) {
     if (help_arg) {
@@ -176,7 +177,49 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
     return ArgumentParser::Okay;
 }
 
+std::string ArgParser::HelpDescription() {
+    std::ostringstream out;
+    out << parser_name << std::endl;
+    if (help_arg) {
+        out << help_arg->GetDescription() << std::endl;
+    }
+    out << std::endl;
+    for (auto builder: builders) {
+        auto build_res = builder->build();
+        if (!build_res) {
+            throw std::runtime_error(build_res.Error());
+        }
+        auto res = build_res.Unwrap();
 
+        if (res->HaveShortName()) {
+            out << std::format("-{}, ", res->GetShortName());
+        } else {
+            out << "    ";
+        }
+        out << std::format("--{}, ", res->GetName());
+        out << res->GetDescription() << ' ';
+
+        out << "[";
+        if (res->IsMultiple()) {
+            out << "repeated" << ", ";
+        }
+        if (res->IsPositional()) {
+            out << "positional" << ", ";
+        }
+        if (res->IsRequired()) {
+            out << "required" << ", ";
+        }
+        out << "]" << std::endl;
+    }
+
+    if (help_arg) {
+        out << std::format("-{}, ", help_arg->GetShortName());
+        out << std::format("--{}, ", help_arg->GetName());
+        out << "Provides help information and exit" << std::endl;
+    }
+
+    return out.str();
+}
 
 
 
