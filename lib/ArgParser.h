@@ -113,6 +113,7 @@ public:
         help_arg = *std::dynamic_pointer_cast<Argument<bool>>(res.Unwrap());
     };
 
+    Result<void, std::string> Parse(int argc, char** argv);
     Result<void, std::string> Parse(std::vector<std::string> const& args);
 
     template<typename T>

@@ -5,12 +5,18 @@
 #include "lib/Result.hpp"
 #include <sstream>
 #include <stdexcept>
+#include <vector>
 
 namespace ArgumentParser {
 
 ArgParser::ArgParser(string_ref name):
     parser_name(name)
 {}
+
+Result<void, std::string> ArgParser::Parse(int argc, char** argv) {
+    std::vector<std::string> context(argv, argv + argc);
+    return Parse(context);
+}
 
 Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& context) {
     if (help_arg) {
