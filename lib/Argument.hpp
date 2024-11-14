@@ -1,40 +1,49 @@
 #pragma once
 
+#include <cstdlib>
+#include <format>
+#include <sstream>
 #include <string>
 #include <optional>
 #include <variant>
 #include <vector>
+#include <memory>
 
 #include "lib/Result.hpp"
 #include "lib/BuilderConfig.hpp"
-#include "lib/FromString.hpp"
+#include "lib/StringTraits.hpp"
+#include "lib/StringTraits.hpp"
 
 namespace ArgumentParser {
 
-class AbstractArgument {
+class IArgument {
 public:
-    AbstractArgument(char c, std::string name, std::string description = ""):
-        short_name(c), full_name(name), description(description)
-    {}
-    AbstractArgument(std::string name, std::string description = ""):
-        short_name(std::nullopt), full_name(name), description(description)
-    {}
-    AbstractArgument(std::optional<char> c, std::string name, std::string description = ""):
-        short_name(c), full_name(name), description(description)
-    {}
+    virtual ~IArgument() = default;
 
-    virtual ~AbstractArgument() = default;
-
-    bool HaveShortName() const { return short_name.has_value(); }
-    char GetShortName() const { return short_name.value(); }
-    std::string const& GetName() const { return full_name; }
-    std::string const& GetDescription() const { return description; }
+    virtual bool HaveShortName() const = 0;
+    virtual char GetShortName() const = 0;
+    virtual std::string const& GetName() const = 0;
+    virtual std::string const& GetDescription() const = 0;
+    virtual std::string GetFullDescription() = 0;
 
     virtual bool IsPositional() const = 0;
-    virtual bool IsRequired() const = 0;
     virtual bool IsMultiple() const = 0;
-    virtual bool Parsed() = 0;
+    virtual bool IsRequired() const = 0;
+
+    virtual Result<void, std::string> Parsed() = 0;
     virtual Result<size_t, std::string> Parse(std::vector<std::string> const& context, size_t index) = 0;
+};
+
+class ArgumentHeader: public IArgument {
+public:
+    ArgumentHeader(std::optional<char> short_name, std::string full_name, std::string description):
+        short_name(short_name), full_name(full_name), description(description)
+    {}
+    virtual ~ArgumentHeader() = default;
+    bool HaveShortName() const override { return short_name.has_value(); }
+    char GetShortName() const override { return short_name.value(); }
+    std::string const& GetName() const override { return full_name; }
+    std::string const& GetDescription() const override { return description; }
 private:
     std::optional<char> short_name;
     std::string full_name;
@@ -43,37 +52,51 @@ private:
 
 
 template<typename T>
-class Argument: public AbstractArgument {
+class Argument: public ArgumentHeader {
 public:
-    Argument(std::optional<char> c, std::string full_name, std::string description):
-        AbstractArgument(c, full_name, description)
-    {}
-
-    static Result<std::shared_ptr<AbstractArgument>, std::string> FromConfig(BuilderConfig<T> const& config) {
-        std::shared_ptr<Argument<T>> arg = make_shared<Argument<T>>(config.shortname, config.full_name, config.description);
-        arg->default_value = config.default_value;
-        arg->positional = config.positional;
-        arg->min_value = config.min_value;
-
+    explicit Argument(BuilderConfig<T> const& config):
+        ArgumentHeader(
+            config.short_name,
+            config.full_name,
+            config.description
+        ),
+        positional(config.positional),
+        default_value(config.default_value),
+        min_value(config.min_value)
+    {
         if (!config.min_value) {
             if (config.place) {
-                arg->place = std::get<T*>(config.place.value());
+                place = std::get<T*>(config.place.value());
             } else {
-                arg->place = T();
+                place = T();
             }
             if (config.default_value) {
-                arg->parsed = true;
-                arg->GetValue() = *config.default_value;
+                parsed = true;
+                GetValue() = *config.default_value;
             }
         } else {
             if (config.place) {
-                arg->place = std::get<std::vector<T>*>(config.place.value());
+                place = std::get<std::vector<T>*>(config.place.value());
             } else {
-                arg->place = std::vector<T>();
+                place = std::vector<T>();
             }
         }
+    }
 
-        return std::dynamic_pointer_cast<AbstractArgument>(arg);
+    std::string GetFullDescription() override {
+        std::ostringstream sbuilder;
+        sbuilder << (HaveShortName() ? std::format("-{}, ", GetShortName()) : "    ");
+        sbuilder << std::format("--{}=<{}>, ", GetName(), ClassName<T>{}());
+        sbuilder << GetDescription();
+
+        sbuilder << " [";
+        if (IsMultiple()) sbuilder << "repeated, min-count=" << *min_value << ", ";
+        if (IsPositional()) sbuilder << "positional, ";
+        if (IsRequired()) sbuilder << "required, ";
+        if (default_value) sbuilder << "default value = <" << ToStringTrait<T>{}(*default_value) << ">, ";
+        sbuilder << "]";
+
+        return sbuilder.str();
     }
 
     bool IsPositional() const override {
@@ -88,17 +111,21 @@ public:
         return !default_value.has_value();
     }
 
-    bool Parsed() override {
-        if (IsMultiple()) {
-            return *min_value <= GetValues().size();
+    Result<void, std::string> Parsed() override {
+        if (IsMultiple() && *min_value > GetValues().size()) {
+            return Unexpected<std::string>("Not enough values name: " + GetName());
         }
-        return true;
+        if (IsRequired() && !parsed) {
+            return Unexpected<std::string>("No required argument name: " + GetName());
+        }
+        return ArgumentParser::Okay;
     }
 
     Result<size_t, std::string> Parse(std::vector<std::string> const& context, size_t index) override {
         if (IsPositional()) {
             auto res = ParsePositional(context, index);
             if (res) {
+                parsed = true;
                 return index + 1;
             }
             return Unexpected(res.Error());
@@ -109,6 +136,7 @@ public:
             std::string_view view(context[index].begin() + eq_ind + 1, context[index].end());
             auto res = FromStringTrait<T>{}(view);
             if (res.HasValue()) {
+                parsed = true;
                 AddValue(res.Unwrap());
                 return index + 1;
             }
@@ -118,6 +146,7 @@ public:
         auto res = ParsePositional(context, index + 1);
 
         if (res.HasValue()) {
+            parsed = true;
             return index + 2;
         }
         return Unexpected(res.Error());
@@ -167,7 +196,7 @@ private:
         }
     }
 
-    bool positional{};
+    bool positional;
     std::optional<T> default_value;
     std::optional<size_t> min_value;
     std::variant<T, std::vector<T>, T*, std::vector<T>*> place;
@@ -175,22 +204,23 @@ private:
 };
 
 template<>
-class Argument<bool>: public AbstractArgument {
+class Argument<bool>: public ArgumentHeader {
 public:
-    Argument(std::optional<char> c, std::string full_name, std::string description):
-        AbstractArgument(c, full_name, description), parsed(false)
-    {}
-
-    static Result<std::shared_ptr<AbstractArgument>, std::string> FromConfig(BuilderConfig<bool> const& config) {
-        std::shared_ptr<Argument<bool>> arg = make_shared<Argument<bool>>(config.shortname, config.full_name, config.description);
+    explicit Argument(BuilderConfig<bool> const& config):
+        ArgumentHeader(
+            config.short_name,
+            config.full_name,
+            config.description
+        ),
+        parsed(false)
+    {
         if (config.place.has_value()) {
-            arg->place = config.place.value();
-            *std::get<bool*>(arg->place) = config.default_value;
+            place = config.place.value();
+            *std::get<bool*>(place) = config.default_value;
         } else { // Create custom
-            arg->place = bool(); // Single argument
-            std::get<bool>(arg->place) = config.default_value;
+            place = bool(); // Single argument
+            std::get<bool>(place) = config.default_value;
         }
-        return std::dynamic_pointer_cast<AbstractArgument>(arg);
     }
 
     bool IsPositional() const override {
@@ -205,11 +235,11 @@ public:
         return false;
     }
 
-    bool Parsed() override {
-        return true;
+    Result<void, std::string> Parsed() override {
+        return ArgumentParser::Okay;
     }
 
-    Result<size_t, std::string> Parse(std::vector<std::string> const& context, size_t index) override {
+    Result<size_t, std::string> Parse(std::vector<std::string> const&, size_t index) override {
         bool& new_place = (std::holds_alternative<bool>(place) ?
                     std::get<bool>(place) :
                     *std::get<bool*>(place));
@@ -228,6 +258,18 @@ public:
         throw std::runtime_error("Argument doesn't represent value: " + GetName());
     }
 
+    std::string GetFullDescription() override {
+        std::ostringstream res;
+        if (HaveShortName()) {
+            res << std::format("-{}, ", GetShortName());
+        } else {
+            res << "    ";
+        }
+        res << std::format("--{}, ", GetName());
+        res << GetDescription();
+        res << " [default value=" << ToStringTrait<bool>{}(GetValue()) << "]";
+        return res.str();
+    }
 private:
     std::variant<bool, bool*> place;
     bool parsed;

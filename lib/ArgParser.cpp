@@ -36,19 +36,19 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
     }
 
     bool was_pos_and_mul = false;
-    std::vector<std::shared_ptr<AbstractArgument>> positional_args;
+    std::vector<std::shared_ptr<IArgument>> positional_args;
 
-    std::unordered_map<std::string_view, std::shared_ptr<AbstractArgument>> full_name_map;
-    std::unordered_map<char, std::shared_ptr<AbstractArgument>> short_name_map;
+    std::unordered_map<std::string_view, std::shared_ptr<IArgument>> full_name_map;
+    std::unordered_map<char, std::shared_ptr<IArgument>> short_name_map;
 
     for (auto builder: builders) {
-        Result<std::shared_ptr<AbstractArgument>, std::string> argument = builder->build();
+        Result<std::shared_ptr<IArgument>, std::string> argument = builder->build();
         if (!argument) {
             need_help = true;
             return Unexpected(argument.Error());
         }
 
-        std::shared_ptr<AbstractArgument> ptr = argument.Unwrap();
+        std::shared_ptr<IArgument> ptr = argument.Unwrap();
         if (ptr->IsPositional()) {
             if (ptr->IsMultiple()) {
                 if (!positional_args.empty()) {
@@ -112,7 +112,7 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
                 continue;
             }
 
-            std::shared_ptr<AbstractArgument> arg = full_name_map[val];
+            std::shared_ptr<IArgument> arg = full_name_map[val];
             auto res = arg->Parse(context, index);
             if (!res) {
                 need_help = true;
@@ -127,7 +127,7 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
                     index++;
                     continue;
                 }
-                std::shared_ptr<AbstractArgument> arg = short_name_map[c];
+                std::shared_ptr<IArgument> arg = short_name_map[c];
                 auto res = arg->Parse(context, index);
                 if (!res) {
                     need_help = true;
@@ -161,18 +161,14 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
     }
 
     for (auto const& [name, arg]: full_name_map) {
-        if (!name_value.contains(name) && arg->IsRequired()) {
+
+        auto parse_res = arg->Parsed();
+
+        if (!parse_res) {
             need_help = true;
-            return Unexpected<std::string>("No required argument name: " + arg->GetName());
+            return Unexpected<std::string>(parse_res.Error());
         }
-        if (arg->IsMultiple() && !arg->Parsed()) {
-            need_help = true;
-            return Unexpected<std::string>("Not enough values: " + arg->GetName());
-        }
-        if (!arg->Parsed()) {
-            need_help = true;
-            return Unexpected<std::string>("Required argument parsing failed: " + arg->GetName());
-        }
+
         if (!name_value.contains(name)) {
             name_value[name] = arg;
             continue;
@@ -196,26 +192,7 @@ std::string ArgParser::HelpDescription() {
             throw std::runtime_error(build_res.Error());
         }
         auto res = build_res.Unwrap();
-
-        if (res->HaveShortName()) {
-            out << std::format("-{}, ", res->GetShortName());
-        } else {
-            out << "    ";
-        }
-        out << std::format("--{}, ", res->GetName());
-        out << res->GetDescription() << ' ';
-
-        out << "[";
-        if (res->IsMultiple()) {
-            out << "repeated" << ", ";
-        }
-        if (res->IsPositional()) {
-            out << "positional" << ", ";
-        }
-        if (res->IsRequired()) {
-            out << "required" << ", ";
-        }
-        out << "]" << std::endl;
+        out << res->GetFullDescription() << std::endl;
     }
 
     if (help_arg) {

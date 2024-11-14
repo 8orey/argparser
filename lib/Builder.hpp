@@ -9,39 +9,17 @@
 
 namespace ArgumentParser {
 
-class AbstractBuilder {
+class IBuilder {
 public:
-    virtual ~AbstractBuilder() = default;
-    virtual Result<std::shared_ptr<AbstractArgument>, std::string> build() = 0;
-
-    virtual bool HaveShortName() = 0;
-    virtual char GetShortName() = 0;
-    virtual std::string_view GetFullName() = 0;
-    virtual std::string_view GetDescription() = 0;
+    virtual ~IBuilder() = default;
+    virtual Result<std::shared_ptr<IArgument>, std::string> build() = 0;
 };
 
 template<typename T>
-class Builder: public AbstractBuilder {
+class Builder: public IBuilder {
 public:
-
-    bool HaveShortName() override {
-        return config.shortname.has_value();
-    }
-
-    char GetShortName() override {
-        return *config.shortname;
-    }
-
-    std::string_view GetFullName() override {
-        return config.full_name;
-    }
-
-    std::string_view GetDescription() override {
-        return config.description;
-    }
-
     Builder& ShortName(std::optional<char> name) {
-        config.shortname = name;
+        config.short_name = name;
         return *this;
     }
 
@@ -80,7 +58,7 @@ public:
         return MultiValue(config.min_value ? config.min_value.value() : 0);
     }
 
-    Result<std::shared_ptr<AbstractArgument>, std::string> build() override {
+    Result<std::shared_ptr<IArgument>, std::string> build() override {
         if (config.min_value.has_value()
             && config.place.has_value()
             && std::holds_alternative<T*>(config.place.value()))
@@ -99,35 +77,20 @@ public:
         {
             return Unexpected<std::string>("Argument can't have default value and be multiple: " + config.full_name);
         }
-        return Argument<T>::FromConfig(config);
+        auto p = std::make_shared<Argument<T>>(config);
+        return std::dynamic_pointer_cast<IArgument>(p);
     }
 
+    BuilderConfig<T> const& GetConfig() const { return config; }
 private:
     BuilderConfig<T> config;
 };
 
 template<>
-class Builder<bool>: public AbstractBuilder {
+class Builder<bool>: public IBuilder {
 public:
-
-    bool HaveShortName() override {
-        return config.shortname.has_value();
-    }
-
-    char GetShortName() override {
-        return *config.shortname;
-    }
-
-    std::string_view GetFullName() override {
-        return config.full_name;
-    }
-
-    std::string_view GetDescription() override {
-        return config.description;
-    }
-
     Builder& ShortName(std::optional<char> name) {
-        config.shortname = name;
+        config.short_name = name;
         return *this;
     }
 
@@ -151,10 +114,12 @@ public:
         return *this;
     }
 
-    Result<std::shared_ptr<AbstractArgument>, std::string> build() override {
-        return Argument<bool>::FromConfig(config);
+    Result<std::shared_ptr<IArgument>, std::string> build() override {
+        auto p = std::make_shared<Argument<bool>>(config);
+        return std::dynamic_pointer_cast<IArgument>(p);
     }
 
+    BuilderConfig<bool> const& GetConfig() const { return config; }
 private:
     BuilderConfig<bool> config;
 };

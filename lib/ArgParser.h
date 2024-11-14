@@ -44,7 +44,7 @@ public:
     ) {
         auto new_builder = std::make_shared<Builder<T>>();
         builders.push_back(
-            std::dynamic_pointer_cast<AbstractBuilder>(new_builder)
+            std::dynamic_pointer_cast<IBuilder>(new_builder)
         );
         return new_builder
                ->ShortName(std::nullopt)
@@ -109,8 +109,7 @@ public:
                 .FullName(full_name)
                 .Description(description);
 
-        auto res = new_builder.build();
-        help_arg = *std::dynamic_pointer_cast<Argument<bool>>(res.Unwrap());
+        help_arg = Argument<bool>(new_builder.GetConfig());
     };
 
     Result<void, std::string> Parse(int argc, char** argv);
@@ -174,8 +173,8 @@ private:
     std::optional<Argument<bool>> help_arg;
     bool need_help;
 
-    std::vector<std::shared_ptr<AbstractBuilder>> builders;
-    std::unordered_map<std::string_view, std::shared_ptr<AbstractArgument>> name_value;
+    std::vector<std::shared_ptr<IBuilder>> builders;
+    std::unordered_map<std::string_view, std::shared_ptr<IArgument>> name_value;
 };
 
 } // namespace ArgumentParser

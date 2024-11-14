@@ -11,7 +11,7 @@ template<typename T>
 struct BuilderConfig {
     BuilderConfig() = default;
 
-    std::optional<char> shortname;
+    std::optional<char> short_name;
     std::string full_name;
     std::string description;
 
@@ -25,7 +25,7 @@ template<>
 struct BuilderConfig<bool> {
     BuilderConfig() = default;
 
-    std::optional<char> shortname;
+    std::optional<char> short_name;
     std::string full_name;
     std::string description;
 
