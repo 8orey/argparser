@@ -55,11 +55,11 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
             if (full_name_map.contains(ptr->GetName())) {
                 return Unexpected<std::string>("Several arguments with same full name is not allowed: " + ptr->GetName());
             }
-            if (ptr->HaveShortName() && short_name_map.contains(ptr->GetShortName())) {
-                return Unexpected<std::string>("Several arguments with same short name is not allowed");
-            }
             full_name_map[ptr->GetName()] = ptr;
             if (ptr->HaveShortName()) {
+                if (short_name_map.contains(ptr->GetShortName())) {
+                    return Unexpected<std::string>("Several arguments with same short name is not allowed");
+                }
                 short_name_map[ptr->GetShortName()] = ptr;
             }
         }
