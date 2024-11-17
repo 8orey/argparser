@@ -7,7 +7,6 @@
 
 #include "lib/Argument.hpp"
 #include "lib/Builder.hpp"
-#include "lib/Result.hpp"
 
 namespace ArgumentParser {
 
@@ -80,9 +79,9 @@ public:
         std::string_view description = ""
     );
 
-    Result<void, std::string> Parse(int argc, char** argv);
-    Result<void, std::string> Parse(std::vector<std::string> const& args);
-    Result<void, std::string> Parse(std::span<const std::string> args);
+    std::expected<void, std::string> Parse(int argc, char** argv);
+    std::expected<void, std::string> Parse(std::vector<std::string> const& args);
+    std::expected<void, std::string> Parse(std::span<const std::string> args);
 
     template<typename T>
     T& GetArgument(std::string_view full_name) {

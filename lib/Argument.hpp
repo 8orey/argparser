@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdlib>
+#include <expected>
 #include <format>
 #include <iostream>
 #include <sstream>
@@ -11,7 +12,6 @@
 #include <memory>
 #include <vector>
 
-#include "lib/Result.hpp"
 #include "lib/BuilderConfig.hpp"
 #include "lib/StringTraits.hpp"
 #include "lib/StringTraits.hpp"
@@ -32,8 +32,8 @@ public:
     virtual bool IsMultiple() const = 0;
     virtual bool IsRequired() const = 0;
 
-    virtual Result<void, std::string> Parsed() = 0;
-    virtual Result<size_t, std::string> Parse(std::span<const std::string> context, size_t index) = 0;
+    virtual std::expected<void, std::string> Parsed() = 0;
+    virtual std::expected<size_t, std::string> Parse(std::span<const std::string> context, size_t index) = 0;
 };
 
 class ArgumentHeader: public IArgument {
@@ -86,17 +86,20 @@ public:
     }
 
     std::string GetFullDescription() override {
+
         std::ostringstream sbuilder;
         sbuilder << (HaveShortName() ? std::format("-{}, ", GetShortName()) : "    ");
         sbuilder << std::format("--{}=<{}>, ", GetName(), ClassName<T>{}());
         sbuilder << GetDescription();
 
         sbuilder << " [";
-        if (IsMultiple()) sbuilder << "repeated, min-count=" << *min_value << ", ";
+        if (min_value) sbuilder << "repeated, min-count=" << *min_value << ", ";
         if (IsPositional()) sbuilder << "positional, ";
         if (IsRequired()) sbuilder << "required, ";
-        if (default_value) sbuilder << "default=" << ToStringTrait<T>{}(*default_value);
+        if (default_value) sbuilder << "default=" << ToStringTrait<T>{}(*default_value).value();
         sbuilder << "]";
+
+        std::cout << "OK" << std::endl;
 
         auto res = sbuilder.str();
         if (res.ends_with(", ]")) {
@@ -123,45 +126,45 @@ public:
         return !default_value.has_value();
     }
 
-    Result<void, std::string> Parsed() override {
+    std::expected<void, std::string> Parsed() override {
         if (IsMultiple() && *min_value > GetValues().size()) {
-            return Unexpected<std::string>("Not enough values name: " + std::string(GetName()));
+            return std::unexpected("Not enough values name: " + std::string(GetName()));
         }
         if (IsRequired() && !parsed) {
-            return Unexpected<std::string>("No required argument name: " + std::string(GetName()));
+            return std::unexpected("No required argument name: " + std::string(GetName()));
         }
-        return ArgumentParser::Okay;
+        return {};
     }
 
-    Result<size_t, std::string> Parse(std::span<const std::string> context, size_t index) override {
+    std::expected<size_t, std::string> Parse(std::span<const std::string> context, size_t index) override {
         if (IsPositional()) {
             auto res = ParsePositional(context, index);
             if (res) {
                 parsed = true;
                 return index + 1;
             }
-            return Unexpected<std::string>(res.Error());
+            return std::unexpected(res.error());
         }
 
         size_t eq_ind = context[index].find('=');
         if (eq_ind != std::string_view::npos) {
             std::string_view view(context[index].begin() + eq_ind + 1, context[index].end());
             auto res = FromStringTrait<T>{}(view);
-            if (res.HasValue()) {
+            if (res) {
                 parsed = true;
-                AddValue(res.Unwrap());
+                AddValue(res.value());
                 return index + 1;
             }
-            return Unexpected<std::string>(res.Error());
+            return std::unexpected(res.error());
         }
 
         auto res = ParsePositional(context, index + 1);
 
-        if (res.HasValue()) {
+        if (res) {
             parsed = true;
             return index + 2;
         }
-        return Unexpected(res.Error());
+        return std::unexpected(res.error());
     }
 
     T& GetValue() {
@@ -185,17 +188,16 @@ public:
     }
 
 private:
-    Result<void, std::string> ParsePositional(std::span<const std::string> context, size_t index) {
+    std::expected<void, std::string> ParsePositional(std::span<const std::string> context, size_t index) {
         if (index >= context.size()) {
-            return Unexpected<std::string>("Index out of range: " + std::string(GetName()));
+            return std::unexpected("Index out of range: " + std::string(GetName()));
         }
         auto res = FromStringTrait<T>{}(context[index]);
-
-        if (res.HasValue()) {
-            AddValue(res.Unwrap());
-            return ArgumentParser::Okay;
+        if (res) {
+            AddValue(res.value());
+            return {};
         }
-        return Unexpected(res.Error());
+        return std::unexpected(res.error());
     }
 
     void AddValue(T const& value) {
@@ -247,11 +249,11 @@ public:
         return false;
     }
 
-    Result<void, std::string> Parsed() override {
-        return ArgumentParser::Okay;
+    std::expected<void, std::string> Parsed() override {
+        return {};
     }
 
-    Result<size_t, std::string> Parse(std::span<const std::string>, size_t index) override {
+    std::expected<size_t, std::string> Parse(std::span<const std::string>, size_t index) override {
         bool& new_place = (std::holds_alternative<bool>(place) ?
                     std::get<bool>(place) :
                     *std::get<bool*>(place));

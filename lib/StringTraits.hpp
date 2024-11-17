@@ -4,13 +4,12 @@
 #include <cctype>
 #include <charconv>
 #include <concepts>
+#include <expected>
 #include <string_view>
 #include <string>
 #include <system_error>
 #include <utility>
 #include <cstdint>
-
-#include "lib/Result.hpp"
 
 namespace ArgumentParser {
 
@@ -27,35 +26,34 @@ inline bool IsValidShortName(char c) {
 
 template<typename T>
 struct FromStringTrait {
-    Result<T, std::string> operator()(std::string_view str);
+    std::expected<T, std::string> operator()(std::string_view str);
 };
 
 template<std::integral T>
 struct FromStringTrait<T> {
-    Result<T, std::string> operator()(std::string_view str) {
-        T result = 0;
-        auto parse_res = std::from_chars(str.begin(), str.end(), result);
+    std::expected<T, std::string> operator()(std::string_view str) {
+        T res{};
+        auto parse_res = std::from_chars(str.begin(), str.end(), res);
 
         if (parse_res.ec == std::errc() && parse_res.ptr == str.end()) {
-            return result;
+            return res;
         } else if (parse_res.ec == std::errc()) {
-            return Unexpected<std::string>("Something mysterious happened");
+            return std::unexpected("Something mysterious happened");
         }
-        return Unexpected(std::make_error_code(parse_res.ec).message());
+        return std::unexpected(std::make_error_code(parse_res.ec).message());
     }
 };
 
 template<>
 struct FromStringTrait<std::string> {
-    Result<std::string, std::string> operator()(std::string_view str) {
-        std::string result{str.begin(), str.end()};
-        return result;
+    std::expected<std::string, std::string> operator()(std::string_view str) {
+        return std::string{str.begin(), str.end()};
     }
 };
 
 template<>
 struct FromStringTrait<bool> {
-    Result<bool, std::string> operator()(std::string_view) {
+    std::expected<bool, std::string> operator()(std::string_view) {
         return true;
     }
 };
@@ -63,33 +61,34 @@ struct FromStringTrait<bool> {
 
 template<typename T>
 struct ToStringTrait {
-    Result<std::string, std::string> operator()(T const& val);
+    std::expected<std::string, std::string> operator()(T const& val);
 };
 
 template<std::integral T>
 struct ToStringTrait<T> {
-    Result<std::string, std::string> operator()(T val) {
+    std::expected<std::string, std::string> operator()(T val) {
         constexpr size_t kBufSize = 30;
         char place[kBufSize];
+        std::fill(place, place + kBufSize, '\0');
         auto parse_res = std::to_chars(place, place + kBufSize, val);
 
-        if (parse_res.ec == std::errc() && parse_res.ptr == place + kBufSize) {
-            return std::string(place, place + kBufSize);
+        if (parse_res.ec == std::errc()) {
+            return std::string(place);
         }
-        return Unexpected(std::make_error_code(parse_res.ec).message());
+        return std::unexpected(std::make_error_code(parse_res.ec).message());
     }
 };
 
 template<>
 struct ToStringTrait<bool> {
-    Result<std::string, std::string> operator()(bool val) {
+    std::expected<std::string, std::string> operator()(bool val) {
         return std::string(val ? "true" : "false");
     }
 };
 
 template<>
 struct ToStringTrait<std::string> {
-    Result<std::string, std::string> operator()(std::string const& val) {
+    std::expected<std::string, std::string> operator()(std::string const& val) {
         return val;
     }
 };

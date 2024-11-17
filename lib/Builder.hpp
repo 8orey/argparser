@@ -7,7 +7,6 @@
 #include <variant>
 #include <memory>
 
-#include "lib/Result.hpp"
 #include "lib/BuilderConfig.hpp"
 #include "lib/Argument.hpp"
 #include "lib/StringTraits.hpp"
@@ -17,7 +16,7 @@ namespace ArgumentParser {
 class IBuilder {
 public:
     virtual ~IBuilder() = default;
-    virtual Result<std::shared_ptr<IArgument>, std::string> build() = 0;
+    virtual std::expected<std::shared_ptr<IArgument>, std::string> build() = 0;
 };
 
 template<typename T>
@@ -63,30 +62,30 @@ public:
         return MultiValue(cfg.min_value ? cfg.min_value.value() : 0);
     }
 
-    Result<std::shared_ptr<IArgument>, std::string> build() override {
+    std::expected<std::shared_ptr<IArgument>, std::string> build() override {
         if (cfg.short_name && !IsValidShortName(*cfg.short_name)) {
-            return Unexpected<std::string>("Argument short name should be graphical and not digit");
+            return std::unexpected("Argument short name should be graphical and not digit");
         }
         if (!IsValidArgName(cfg.full_name.begin(), cfg.full_name.end())) {
-            return Unexpected<std::string>("Invalid argument full name, they should contain graphical symbols");
+            return std::unexpected("Invalid argument full name, they should contain graphical symbols");
         }
         if (cfg.min_value.has_value()
             && cfg.place.has_value()
             && std::holds_alternative<T*>(cfg.place.value()))
         {
-            return Unexpected<std::string>("Argument can't be multiple and holds in single place: " + std::string(cfg.full_name));
+            return std::unexpected("Argument can't be multiple and holds in single place: " + std::string(cfg.full_name));
         }
         if (!cfg.min_value.has_value()
             && cfg.place.has_value()
             && std::holds_alternative<std::vector<T>*>(cfg.place.value()))
         {
-            return Unexpected<std::string>("Argument can't be single and holds in vector: " + std::string(cfg.full_name));
+            return std::unexpected("Argument can't be single and holds in vector: " + std::string(cfg.full_name));
         }
         if (cfg.default_value.has_value()
             && cfg.place.has_value()
             && std::holds_alternative<std::vector<T>*>(cfg.place.value()))
         {
-            return Unexpected<std::string>("Argument can't have default value and be multiple: " + std::string(cfg.full_name));
+            return std::unexpected("Argument can't have default value and be multiple: " + std::string(cfg.full_name));
         }
         auto p = std::make_shared<Argument<T>>(cfg);
         return std::dynamic_pointer_cast<IArgument>(p);
@@ -125,12 +124,12 @@ public:
         return *this;
     }
 
-    Result<std::shared_ptr<IArgument>, std::string> build() override {
+    std::expected<std::shared_ptr<IArgument>, std::string> build() override {
         if (cfg.short_name && !IsValidShortName(*cfg.short_name)) {
-            return Unexpected<std::string>("Argument short name should be graphical and not digit");
+            return std::unexpected("Argument short name should be graphical and not digit");
         }
         if (!IsValidArgName(cfg.full_name.begin(), cfg.full_name.end())) {
-            return Unexpected<std::string>("Invalid argument full name, they should contain graphical symbols");
+            return std::unexpected("Invalid argument full name, they should contain graphical symbols");
         }
 
         auto p = std::make_shared<Argument<bool>>(cfg);
