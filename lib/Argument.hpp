@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <format>
+#include <iostream>
 #include <sstream>
 #include <string>
 #include <optional>
@@ -93,10 +94,20 @@ public:
         if (IsMultiple()) sbuilder << "repeated, min-count=" << *min_value << ", ";
         if (IsPositional()) sbuilder << "positional, ";
         if (IsRequired()) sbuilder << "required, ";
-        if (default_value) sbuilder << "default value = <" << ToStringTrait<T>{}(*default_value) << ">, ";
+        if (default_value) sbuilder << "default=" << ToStringTrait<T>{}(*default_value);
         sbuilder << "]";
 
-        return sbuilder.str();
+        auto res = sbuilder.str();
+        if (res.ends_with(", ]")) {
+            for (int i = 0; i < 3; ++i) {
+                res.pop_back();
+            }
+            res.push_back(']');
+        } else if (res.ends_with("[]")) {
+            res.pop_back();
+            res.pop_back();
+        }
+        return res;
     }
 
     bool IsPositional() const override {
@@ -267,7 +278,6 @@ public:
         }
         res << std::format("--{}, ", GetName());
         res << GetDescription();
-        res << " [default value=" << ToStringTrait<bool>{}(GetValue()) << "]";
         return res.str();
     }
 private:

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <concepts>
 #include <string_view>
@@ -11,6 +13,17 @@
 #include "lib/Result.hpp"
 
 namespace ArgumentParser {
+
+template<typename ItBeg, typename ItEnd>
+bool IsValidArgName(ItBeg b, ItEnd e) {
+    return std::all_of(b, e, [](char c) {
+        return std::isgraph(static_cast<unsigned char>(c));
+    });
+}
+
+inline bool IsValidShortName(char c) {
+    return std::isgraph(static_cast<unsigned char>(c)) && !std::isdigit(static_cast<unsigned char>(c));
+}
 
 template<typename T>
 struct FromStringTrait {
