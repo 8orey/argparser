@@ -35,44 +35,31 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
         }
     }
 
-    bool was_pos_and_mul = false;
     std::vector<std::shared_ptr<IArgument>> positional_args;
-
     std::unordered_map<std::string_view, std::shared_ptr<IArgument>> full_name_map;
     std::unordered_map<char, std::shared_ptr<IArgument>> short_name_map;
 
     for (auto builder: builders) {
         Result<std::shared_ptr<IArgument>, std::string> argument = builder->build();
         if (!argument) {
-            need_help = true;
             return Unexpected(argument.Error());
         }
 
         std::shared_ptr<IArgument> ptr = argument.Unwrap();
         if (ptr->IsPositional()) {
-            if (ptr->IsMultiple()) {
-                if (!positional_args.empty()) {
-                    need_help = true;
-                    return Unexpected<std::string>("Multiple positional and positionals not allowed");
-                }
-                was_pos_and_mul = true;
-            } else if (was_pos_and_mul) {
-                need_help = true;
-                return Unexpected<std::string>("Multiple positional and positionals not allowed");
+            if (!positional_args.empty() && positional_args.back()->IsMultiple()) {
+                return Unexpected<std::string>("Positionals after multiple positionals is not allowed");
             }
             positional_args.push_back(ptr);
         } else {
             if (full_name_map.contains(ptr->GetName())) {
-                need_help = true;
                 return Unexpected<std::string>("Several arguments with same full name is not allowed: " + ptr->GetName());
             }
             if (ptr->HaveShortName() && short_name_map.contains(ptr->GetShortName())) {
-                need_help = true;
                 return Unexpected<std::string>("Several arguments with same short name is not allowed");
             }
             full_name_map[ptr->GetName()] = ptr;
             if (ptr->HaveShortName()) {
-                need_help = true;
                 short_name_map[ptr->GetShortName()] = ptr;
             }
         }
@@ -86,18 +73,16 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
         if (!full_sized && !short_sized) {
             // This is positional argument!
             if (pos_it == positional_args.end()) {
-                need_help = true;
                 return Unexpected<std::string>("A lot of positional arguments");
             }
             Result<size_t, std::string> parse_res = (*pos_it)->Parse(context, index);
             if (!parse_res) {
-                need_help = true;
                 return Unexpected(parse_res.Error());
             }
 
             index = parse_res.Unwrap();
             name_value[(*pos_it)->GetName()] = *pos_it;
-            if (!was_pos_and_mul) {
+            if (!(*pos_it)->IsMultiple()) {
                 pos_it++;
             }
             continue;
@@ -115,7 +100,6 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
             std::shared_ptr<IArgument> arg = full_name_map[val];
             auto res = arg->Parse(context, index);
             if (!res) {
-                need_help = true;
                 return Unexpected(res.Error());
             }
             index = res.Unwrap();
@@ -131,7 +115,6 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
                 auto arg = short_name_map[c];
                 auto res = arg->Parse(context, index);
                 if (!res) {
-                    need_help = true;
                     return Unexpected(res.Error());
                 }
                 if (it + 1 != end && res.Unwrap() > index + 1) {
@@ -144,27 +127,19 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
         }
     }
 
-    if (pos_it != positional_args.end() && !was_pos_and_mul) {
-        need_help = true;
+    if (pos_it != positional_args.end() && !(*pos_it)->IsMultiple()) {
         return Unexpected<std::string>("Not all positional arguments parsed");
     }
 
     for (auto const& [name, arg]: full_name_map) {
-
         auto parse_res = arg->Parsed();
-
         if (!parse_res) {
-            need_help = true;
             return Unexpected<std::string>(parse_res.Error());
         }
-
         if (!name_value.contains(name)) {
             name_value[name] = arg;
-            continue;
         }
     }
-
-    need_help = false;
     return ArgumentParser::Okay;
 }
 
