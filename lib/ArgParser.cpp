@@ -121,24 +121,10 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
             index = res.Unwrap();
             name_value[arg->GetName()] = arg;
         } else if (short_sized) {
-            if (context[index].size() == 2) {
-                char c = context[index][1];
-                if (!short_name_map.contains(c)) {
-                    index++;
-                    continue;
-                }
-                std::shared_ptr<IArgument> arg = short_name_map[c];
-                auto res = arg->Parse(context, index);
-                if (!res) {
-                    need_help = true;
-                    return Unexpected(res.Error());
-                }
-                index = res.Unwrap();
-                name_value[arg->GetName()] = arg;
-                continue;
-            }
-            std::string_view chars {context[index].begin() + 1, context[index].end()};
-            for (char c: chars) {
+            auto it = context[index].begin() + 1;
+            auto end = context[index].begin() + std::min(context[index].find('='), context[index].size());
+            for (; it < end; ++it) {
+                char c = *it;
                 if (!short_name_map.contains(c)) {
                     continue;
                 }
@@ -148,10 +134,13 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
                     need_help = true;
                     return Unexpected(res.Error());
                 }
+                if (it + 1 != end && res.Unwrap() > index + 1) {
+                    return Unexpected<std::string>("Several short named flags in the middle of string can only be flags");
+                } else if (it + 1 == end) {
+                    index = res.Unwrap();
+                }
                 name_value[arg->GetName()] = arg;
             }
-
-            index++;
         }
     }
 
