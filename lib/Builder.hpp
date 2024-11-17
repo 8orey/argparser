@@ -28,12 +28,12 @@ public:
         return *this;
     }
 
-    Builder& FullName(std::string name) {
+    Builder& FullName(std::string_view name) {
         cfg.full_name = name;
         return *this;
     }
 
-    Builder& Description(std::string description) {
+    Builder& Description(std::string_view description) {
         cfg.description = description;
         return *this;
     }
@@ -74,19 +74,19 @@ public:
             && cfg.place.has_value()
             && std::holds_alternative<T*>(cfg.place.value()))
         {
-            return Unexpected<std::string>("Argument can't be multiple and holds in single place: " + cfg.full_name);
+            return Unexpected<std::string>("Argument can't be multiple and holds in single place: " + std::string(cfg.full_name));
         }
         if (!cfg.min_value.has_value()
             && cfg.place.has_value()
             && std::holds_alternative<std::vector<T>*>(cfg.place.value()))
         {
-            return Unexpected<std::string>("Argument can't be single and holds in vector: " + cfg.full_name);
+            return Unexpected<std::string>("Argument can't be single and holds in vector: " + std::string(cfg.full_name));
         }
         if (cfg.default_value.has_value()
             && cfg.place.has_value()
             && std::holds_alternative<std::vector<T>*>(cfg.place.value()))
         {
-            return Unexpected<std::string>("Argument can't have default value and be multiple: " + cfg.full_name);
+            return Unexpected<std::string>("Argument can't have default value and be multiple: " + std::string(cfg.full_name));
         }
         auto p = std::make_shared<Argument<T>>(cfg);
         return std::dynamic_pointer_cast<IArgument>(p);
@@ -105,12 +105,12 @@ public:
         return *this;
     }
 
-    Builder& FullName(std::string name) {
+    Builder& FullName(std::string_view name) {
         cfg.full_name = name;
         return *this;
     }
 
-    Builder& Description(std::string description) {
+    Builder& Description(std::string_view description) {
         cfg.description = description;
         return *this;
     }

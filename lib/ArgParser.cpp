@@ -1,17 +1,115 @@
 
-#include "lib/ArgParser.h"
-#include "lib/Argument.hpp"
-#include "lib/Builder.hpp"
-#include "lib/Result.hpp"
 #include <sstream>
 #include <stdexcept>
 #include <vector>
 
+#include "lib/ArgParser.h"
+#include "lib/Argument.hpp"
+#include "lib/Builder.hpp"
+#include "lib/Result.hpp"
+
 namespace ArgumentParser {
 
-ArgParser::ArgParser(string_ref name):
+ArgParser::ArgParser(std::string_view name):
     parser_name(name)
 {}
+
+void ArgParser::Clear() {
+    ParsedClear();
+    help_arg = std::nullopt;
+    builders.clear();
+}
+
+void ArgParser::ParsedClear() {
+    need_help = false;
+    name_value.clear();
+}
+
+Builder<std::string>& ArgParser::AddStringArgument(
+    char short_name,
+    std::string_view full_name,
+    std::string_view description
+) {
+    return AddArgument<std::string>(short_name, full_name, description);
+}
+
+Builder<std::string>& ArgParser::AddStringArgument(
+    std::string_view full_name,
+    std::string_view description
+) {
+    return AddArgument<std::string>(full_name, description);
+};
+
+Builder<int32_t>& ArgParser::AddIntArgument(
+    char short_name,
+    std::string_view full_name,
+    std::string_view description
+) {
+    return AddArgument<int32_t>(short_name, full_name, description);
+};
+
+Builder<int32_t>& ArgParser::AddIntArgument(
+    std::string_view full_name,
+    std::string_view description
+) {
+    return AddArgument<int32_t>(full_name, description);
+};
+
+Builder<bool>&  ArgParser::AddFlag(
+    char short_name,
+    std::string_view full_name,
+    std::string_view description
+) {
+    return AddArgument<bool>(short_name, full_name, description);
+};
+
+Builder<bool>& ArgParser::AddFlag(
+    std::string_view full_name,
+    std::string_view description
+) {
+    return AddArgument<bool>(full_name, description);
+};
+
+void ArgParser::AddHelp(
+    char short_name,
+    std::string_view full_name,
+    std::string_view description
+) {
+    Builder<bool> new_builder{};
+
+    new_builder
+            .ShortName(short_name)
+            .FullName(full_name)
+            .Description(description);
+
+    help_arg = Argument<bool>(new_builder.GetConfig());
+};
+
+std::string& ArgParser::GetStringValue(std::string_view full_name) {
+    return GetArgument<std::string>(full_name);
+};
+
+std::vector<std::string>& ArgParser::GetStringValues(std::string_view full_name) {
+    return GetArguments<std::string>(full_name);
+}
+
+int32_t& ArgParser::GetIntValue(std::string_view full_name) {
+    return GetArgument<int32_t>(full_name);
+};
+
+int32_t& ArgParser::GetIntValue(std::string_view full_name, size_t index) {
+    return GetArguments<int32_t>(full_name)[index];
+};
+
+std::vector<int32_t>& ArgParser::GetIntValues(std::string_view full_name) {
+    return GetArguments<int32_t>(full_name);
+};
+
+bool& ArgParser::GetFlag(std::string_view full_name) {
+    return GetArgument<bool>(full_name);
+};
+
+bool ArgParser::Help() {return need_help;}
 
 Result<void, std::string> ArgParser::Parse(int argc, char** argv) {
     std::vector<std::string> context(argv, argv + argc);
@@ -19,9 +117,14 @@ Result<void, std::string> ArgParser::Parse(int argc, char** argv) {
 }
 
 Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& context) {
+    std::span<const std::string> span{context.begin(), context.end()};
+    return Parse(span);
+}
+
+Result<void, std::string> ArgParser::Parse(std::span<const std::string> context) {
     if (help_arg) {
         for (std::string_view sv: context) {
-            if (sv.starts_with("--" + help_arg->GetName())) {
+            if (sv.starts_with("--" + std::string(help_arg->GetName()))) {
                 need_help = true;
                 return ArgumentParser::Okay;
             } else if (
@@ -53,7 +156,7 @@ Result<void, std::string> ArgParser::Parse(std::vector<std::string> const& conte
             positional_args.push_back(ptr);
         } else {
             if (full_name_map.contains(ptr->GetName())) {
-                return Unexpected<std::string>("Several arguments with same full name is not allowed: " + ptr->GetName());
+                return Unexpected<std::string>("Several arguments with same full name is not allowed: " + std::string(ptr->GetName()));
             }
             full_name_map[ptr->GetName()] = ptr;
             if (ptr->HaveShortName()) {
@@ -167,10 +270,5 @@ std::string ArgParser::HelpDescription() {
 
     return out.str();
 }
-
-
-
-
-
 
 }

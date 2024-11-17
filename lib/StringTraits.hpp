@@ -38,6 +38,8 @@ struct FromStringTrait<T> {
 
         if (parse_res.ec == std::errc() && parse_res.ptr == str.end()) {
             return result;
+        } else if (parse_res.ec == std::errc()) {
+            return Unexpected<std::string>("Something mysterious happened");
         }
         return Unexpected(std::make_error_code(parse_res.ec).message());
     }

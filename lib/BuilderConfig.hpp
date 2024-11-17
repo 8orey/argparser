@@ -12,8 +12,8 @@ struct BuilderConfig {
     BuilderConfig() = default;
 
     std::optional<char> short_name;
-    std::string full_name;
-    std::string description;
+    std::string_view full_name;
+    std::string_view description;
 
     bool positional{};
     std::optional<T> default_value;
@@ -26,8 +26,8 @@ struct BuilderConfig<bool> {
     BuilderConfig() = default;
 
     std::optional<char> short_name;
-    std::string full_name;
-    std::string description;
+    std::string_view full_name;
+    std::string_view description;
 
     std::optional<bool*> place;
     bool default_value{};

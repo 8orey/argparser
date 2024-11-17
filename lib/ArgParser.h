@@ -12,26 +12,16 @@
 namespace ArgumentParser {
 
 class ArgParser {
-    using string_ref = std::string const&;
 public:
-    ArgParser(string_ref name);
-
-    void Clear() {
-        ParsedClear();
-        help_arg = std::nullopt;
-        builders.clear();
-    }
-
-    void ParsedClear() {
-        need_help = false;
-        name_value.clear();
-    }
+    ArgParser(std::string_view name);
+    void Clear();
+    void ParsedClear();
 
     template<typename T>
     Builder<T>& AddArgument(
         char short_name,
-        string_ref full_name,
-        string_ref description = ""
+        std::string_view full_name,
+        std::string_view description = ""
     ) {
         return AddArgument<T>(full_name, description)
                 .ShortName(short_name);
@@ -39,134 +29,95 @@ public:
 
     template<typename T>
     Builder<T>& AddArgument(
-        string_ref full_name,
-        string_ref description = ""
+        std::string_view full_name,
+        std::string_view description = ""
     ) {
         auto new_builder = std::make_shared<Builder<T>>();
         builders.push_back(
             std::dynamic_pointer_cast<IBuilder>(new_builder)
         );
-        return new_builder
-               ->ShortName(std::nullopt)
+        return new_builder->ShortName(std::nullopt)
                 .FullName(full_name)
                 .Description(description);
     }
 
     Builder<std::string>& AddStringArgument(
         char short_name,
-        string_ref full_name,
-        string_ref description = ""
-    ) {
-        return AddArgument<std::string>(short_name, full_name, description);
-    };
+        std::string_view full_name,
+        std::string_view description = ""
+    );
 
     Builder<std::string>& AddStringArgument(
-        string_ref full_name,
-        string_ref description = ""
-    ) {
-        return AddArgument<std::string>(full_name, description);
-    };
+        std::string_view full_name,
+        std::string_view description = ""
+    );
 
     Builder<int32_t>& AddIntArgument(
         char short_name,
-        string_ref full_name,
-        string_ref description = ""
-    ) {
-        return AddArgument<int32_t>(short_name, full_name, description);
-    };
+        std::string_view full_name,
+        std::string_view description = ""
+    );
 
     Builder<int32_t>& AddIntArgument(
-        string_ref full_name,
-        string_ref description = ""
-    ) {
-        return AddArgument<int32_t>(full_name, description);
-    };
+        std::string_view full_name,
+        std::string_view description = ""
+    );
 
     Builder<bool>& AddFlag(
         char short_name,
-        string_ref full_name,
-        string_ref description = ""
-    ) {
-        return AddArgument<bool>(short_name, full_name, description);
-    };
+        std::string_view full_name,
+        std::string_view description = ""
+    );
 
     Builder<bool>& AddFlag(
-        string_ref full_name,
-        string_ref description = ""
-    ) {
-        return AddArgument<bool>(full_name, description);
-    };
+        std::string_view full_name,
+        std::string_view description = ""
+    );
 
     void AddHelp(
         char short_name,
-        string_ref full_name,
-        string_ref description = ""
-    ) {
-        Builder<bool> new_builder{};
-
-        new_builder
-                .ShortName(short_name)
-                .FullName(full_name)
-                .Description(description);
-
-        help_arg = Argument<bool>(new_builder.GetConfig());
-    };
+        std::string_view full_name,
+        std::string_view description = ""
+    );
 
     Result<void, std::string> Parse(int argc, char** argv);
     Result<void, std::string> Parse(std::vector<std::string> const& args);
+    Result<void, std::string> Parse(std::span<const std::string> args);
 
     template<typename T>
-    T& GetArgument(string_ref full_name) {
+    T& GetArgument(std::string_view full_name) {
         if (!name_value.contains(full_name)) {
-            throw std::invalid_argument("full_name: '" + full_name + "', doesn't contains in arguments");
+            throw std::invalid_argument("full_name: '" + std::string(full_name) + "', doesn't contains in arguments");
         }
 
         if (Argument<T>* arg = dynamic_cast<Argument<T>*>(name_value[full_name].get())) {
             return arg->GetValue();
         } else {
-            throw std::invalid_argument("full_name: '" + full_name + "', have another argument type");
+            throw std::invalid_argument("full_name: '" + std::string(full_name) + "', have another argument type");
         }
     }
 
     template<typename T>
-    std::vector<T>& GetArguments(string_ref full_name) {
+    std::vector<T>& GetArguments(std::string_view full_name) {
         if (!name_value.contains(full_name)) {
-            throw std::invalid_argument("full_name: '" + full_name + "', doesn't contains in arguments");
+            throw std::invalid_argument("full_name: '" + std::string(full_name) + "', doesn't contains in arguments");
         }
 
         if (Argument<T>* arg = dynamic_cast<Argument<T>*>(name_value[full_name].get())) {
             return arg->GetValues();
         } else {
-            throw std::invalid_argument("full_name: '" + full_name + "', have another argument type");
+            throw std::invalid_argument("full_name: '" + std::string(full_name) + "', have another argument type");
         }
     }
 
-    std::string& GetStringValue(string_ref full_name) {
-        return GetArgument<std::string>(full_name);
-    };
-    std::vector<std::string>& GetStringValues(string_ref full_name) {
-        return GetArguments<std::string>(full_name);
-    }
-
-    int32_t& GetIntValue(string_ref full_name) {
-        return GetArgument<int32_t>(full_name);
-    };
-
-    int32_t& GetIntValue(string_ref full_name, size_t index) {
-        return GetArguments<int32_t>(full_name)[index];
-    };
-
-    std::vector<int32_t>& GetIntValues(string_ref full_name) {
-        return GetArguments<int32_t>(full_name);
-    };
-
-    bool& GetFlag(string_ref full_name) {
-        return GetArgument<bool>(full_name);
-    };
-
-    bool Help() {return need_help;}
+    std::string& GetStringValue(std::string_view full_name);
+    std::vector<std::string>& GetStringValues(std::string_view full_name);
+    int32_t& GetIntValue(std::string_view full_name);
+    int32_t& GetIntValue(std::string_view full_name, size_t index);
+    std::vector<int32_t>& GetIntValues(std::string_view full_name);
+    bool& GetFlag(std::string_view full_name);
+    bool Help();
     std::string HelpDescription();
-
 private:
     const std::string parser_name;
 

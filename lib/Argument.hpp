@@ -9,6 +9,7 @@
 #include <variant>
 #include <vector>
 #include <memory>
+#include <vector>
 
 #include "lib/Result.hpp"
 #include "lib/BuilderConfig.hpp"
@@ -23,8 +24,8 @@ public:
 
     virtual bool HaveShortName() const = 0;
     virtual char GetShortName() const = 0;
-    virtual std::string const& GetName() const = 0;
-    virtual std::string const& GetDescription() const = 0;
+    virtual std::string_view const& GetName() const = 0;
+    virtual std::string_view const& GetDescription() const = 0;
     virtual std::string GetFullDescription() = 0;
 
     virtual bool IsPositional() const = 0;
@@ -32,23 +33,23 @@ public:
     virtual bool IsRequired() const = 0;
 
     virtual Result<void, std::string> Parsed() = 0;
-    virtual Result<size_t, std::string> Parse(std::vector<std::string> const& context, size_t index) = 0;
+    virtual Result<size_t, std::string> Parse(std::span<const std::string> context, size_t index) = 0;
 };
 
 class ArgumentHeader: public IArgument {
 public:
-    ArgumentHeader(std::optional<char> short_name, std::string full_name, std::string description):
+    ArgumentHeader(std::optional<char> short_name, std::string_view full_name, std::string_view description):
         short_name(short_name), full_name(full_name), description(description)
     {}
     virtual ~ArgumentHeader() = default;
     bool HaveShortName() const override { return short_name.has_value(); }
     char GetShortName() const override { return short_name.value(); }
-    std::string const& GetName() const override { return full_name; }
-    std::string const& GetDescription() const override { return description; }
+    std::string_view const& GetName() const override { return full_name; }
+    std::string_view const& GetDescription() const override { return description; }
 private:
     std::optional<char> short_name;
-    std::string full_name;
-    std::string description;
+    std::string_view full_name;
+    std::string_view description;
 };
 
 
@@ -124,26 +125,26 @@ public:
 
     Result<void, std::string> Parsed() override {
         if (IsMultiple() && *min_value > GetValues().size()) {
-            return Unexpected<std::string>("Not enough values name: " + GetName());
+            return Unexpected<std::string>("Not enough values name: " + std::string(GetName()));
         }
         if (IsRequired() && !parsed) {
-            return Unexpected<std::string>("No required argument name: " + GetName());
+            return Unexpected<std::string>("No required argument name: " + std::string(GetName()));
         }
         return ArgumentParser::Okay;
     }
 
-    Result<size_t, std::string> Parse(std::vector<std::string> const& context, size_t index) override {
+    Result<size_t, std::string> Parse(std::span<const std::string> context, size_t index) override {
         if (IsPositional()) {
             auto res = ParsePositional(context, index);
             if (res) {
                 parsed = true;
                 return index + 1;
             }
-            return Unexpected(res.Error());
+            return Unexpected<std::string>(res.Error());
         }
 
         size_t eq_ind = context[index].find('=');
-        if (eq_ind != std::string::npos) {
+        if (eq_ind != std::string_view::npos) {
             std::string_view view(context[index].begin() + eq_ind + 1, context[index].end());
             auto res = FromStringTrait<T>{}(view);
             if (res.HasValue()) {
@@ -151,7 +152,7 @@ public:
                 AddValue(res.Unwrap());
                 return index + 1;
             }
-            return Unexpected(res.Error());
+            return Unexpected<std::string>(res.Error());
         }
 
         auto res = ParsePositional(context, index + 1);
@@ -170,7 +171,7 @@ public:
         if (std::holds_alternative<T*>(place)) {
             return *std::get<T*>(place);
         }
-        throw std::runtime_error("Argument doesn't represent value: " + GetName());
+        throw std::runtime_error("Argument doesn't represent value: " + std::string(GetName()));
     }
 
     std::vector<T>& GetValues() {
@@ -180,13 +181,13 @@ public:
         if (std::holds_alternative<std::vector<T>*>(place)) {
             return *std::get<std::vector<T>*>(place);
         }
-        throw std::runtime_error("Argument doesn't represent values: " + GetName());
+        throw std::runtime_error("Argument doesn't represent values: " + std::string(GetName()));
     }
 
 private:
-    Result<void, std::string> ParsePositional(std::vector<std::string> const& context, size_t index) {
+    Result<void, std::string> ParsePositional(std::span<const std::string> context, size_t index) {
         if (index >= context.size()) {
-            return Unexpected<std::string>("Index out of range: " + GetName());
+            return Unexpected<std::string>("Index out of range: " + std::string(GetName()));
         }
         auto res = FromStringTrait<T>{}(context[index]);
 
@@ -250,7 +251,7 @@ public:
         return ArgumentParser::Okay;
     }
 
-    Result<size_t, std::string> Parse(std::vector<std::string> const&, size_t index) override {
+    Result<size_t, std::string> Parse(std::span<const std::string>, size_t index) override {
         bool& new_place = (std::holds_alternative<bool>(place) ?
                     std::get<bool>(place) :
                     *std::get<bool*>(place));
@@ -266,7 +267,7 @@ public:
         if (std::holds_alternative<bool*>(place)) {
             return *std::get<bool*>(place);
         }
-        throw std::runtime_error("Argument doesn't represent value: " + GetName());
+        throw std::runtime_error("Argument doesn't represent value: " + std::string(GetName()));
     }
 
     std::string GetFullDescription() override {
