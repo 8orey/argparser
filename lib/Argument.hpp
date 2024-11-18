@@ -9,11 +9,8 @@
 #include <optional>
 #include <variant>
 #include <vector>
-#include <memory>
-#include <vector>
 
 #include "lib/BuilderConfig.hpp"
-#include "lib/StringTraits.hpp"
 #include "lib/StringTraits.hpp"
 
 namespace ArgumentParser {

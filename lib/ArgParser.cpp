@@ -1,4 +1,3 @@
-
 #include <sstream>
 #include <stdexcept>
 #include <vector>
@@ -270,4 +269,4 @@ std::string ArgParser::HelpDescription() {
     return out.str();
 }
 
-}
+} // namespace ArgumentParser

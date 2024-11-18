@@ -8,7 +8,6 @@
 #include <string_view>
 #include <string>
 #include <system_error>
-#include <utility>
 #include <cstdint>
 
 namespace ArgumentParser {
@@ -111,4 +110,4 @@ ARGPARSER_MAKE_CLASS_NAME_FUNCTOR(int16_t)
 ARGPARSER_MAKE_CLASS_NAME_FUNCTOR(char)
 ARGPARSER_MAKE_CLASS_NAME_FUNCTOR(bool)
 
-}
+} // namespace ArgumentParser

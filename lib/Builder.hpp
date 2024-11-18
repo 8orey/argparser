@@ -19,41 +19,49 @@ public:
     virtual std::expected<std::shared_ptr<IArgument>, std::string> build() = 0;
 };
 
+// Start macros
+
+#define ARGPARSER_MAKE_BASE_OPERATORS(BuilderType, cfg_name, ValueType) \
+    BuilderType& ShortName(std::optional<char> name) { \
+        cfg_name.short_name = name; \
+        return *this; \
+    } \
+    \
+    BuilderType& FullName(std::string_view name) { \
+        cfg_name.full_name = name; \
+        return *this; \
+    } \
+    \
+    BuilderType& Description(std::string_view description) { \
+        cfg_name.description = description; \
+        return *this; \
+    } \
+    \
+    BuilderType& Default(ValueType const& value) { \
+        cfg_name.default_value = value; \
+        return *this; \
+    } \
+    \
+    BuilderType& StoreValue(ValueType& ref) { \
+        cfg_name.place = std::addressof(ref); \
+        return *this; \
+    } \
+    auto const& GetConfig() const { return cfg_name; }
+
+// End macros
+
 template<typename T>
 class Builder: public IBuilder {
 public:
-    Builder& ShortName(std::optional<char> name) {
-        cfg.short_name = name;
-        return *this;
-    }
-
-    Builder& FullName(std::string_view name) {
-        cfg.full_name = name;
-        return *this;
-    }
-
-    Builder& Description(std::string_view description) {
-        cfg.description = description;
-        return *this;
-    }
-
-    Builder& MultiValue(size_t min_size = 1) {
-        cfg.min_value = min_size;
-        return *this;
-    }
+    ARGPARSER_MAKE_BASE_OPERATORS(Builder, cfg, T)
 
     Builder& Positional() {
         cfg.positional = true;
         return *this;
     }
 
-    Builder& Default(T const& value) {
-        cfg.default_value = value;
-        return *this;
-    }
-
-    Builder& StoreValue(T& ref) {
-        cfg.place = std::addressof(ref);
+    Builder& MultiValue(size_t min_value = 0) {
+        cfg.min_value = min_value;
         return *this;
     }
 
@@ -91,7 +99,6 @@ public:
         return std::dynamic_pointer_cast<IArgument>(p);
     }
 
-    BuilderConfig<T> const& GetConfig() const { return cfg; }
 private:
     BuilderConfig<T> cfg;
 };
@@ -99,30 +106,7 @@ private:
 template<>
 class Builder<bool>: public IBuilder {
 public:
-    Builder& ShortName(std::optional<char> name) {
-        cfg.short_name = name;
-        return *this;
-    }
-
-    Builder& FullName(std::string_view name) {
-        cfg.full_name = name;
-        return *this;
-    }
-
-    Builder& Description(std::string_view description) {
-        cfg.description = description;
-        return *this;
-    }
-
-    Builder& StoreValue(bool& ref) {
-        cfg.place = std::addressof(ref);
-        return *this;
-    }
-
-    Builder& Default(bool val) {
-        cfg.default_value = val;
-        return *this;
-    }
+    ARGPARSER_MAKE_BASE_OPERATORS(Builder, cfg, bool)
 
     std::expected<std::shared_ptr<IArgument>, std::string> build() override {
         if (cfg.short_name && !IsValidShortName(*cfg.short_name)) {
@@ -136,7 +120,6 @@ public:
         return std::dynamic_pointer_cast<IArgument>(p);
     }
 
-    BuilderConfig<bool> const& GetConfig() const { return cfg; }
 private:
     BuilderConfig<bool> cfg;
 };
