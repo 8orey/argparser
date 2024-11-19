@@ -121,7 +121,7 @@ class SingleArgument<CountedFlag> : public ArgumentHeader {
         } else {
             res << "    ";
         }
-        res << std::format("--{}, <counter>", GetName());
+        res << std::format("--{}, <counter>, ", GetName());
         res << GetDescription();
         return res.str();
     }

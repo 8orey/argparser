@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -51,6 +52,12 @@ class ArgParser {
         auto new_builder = std::make_shared<Builder<T>>(short_name, full_name, description);
         builders.push_back(std::dynamic_pointer_cast<IBuilder>(new_builder));
         return *new_builder;
+    }
+
+    template <typename T>
+    Builder<T> &AddArgument(std::string_view full_name,
+                            std::string_view description = "") {
+        return AddArgument<T>(std::nullopt, full_name, description);
     }
 
     template <typename T>

@@ -108,16 +108,6 @@ class SingleArgument : public ArgumentHeader {
         throw std::runtime_error("Argument doesn't represent value: " + std::string(GetName()));
     }
 
-    std::vector<T> &GetValues() {
-        if (std::holds_alternative<std::vector<T>>(place)) {
-            return std::get<std::vector<T>>(place);
-        }
-        if (std::holds_alternative<std::vector<T> *>(place)) {
-            return *std::get<std::vector<T> *>(place);
-        }
-        throw std::runtime_error("Argument doesn't represent values: " + std::string(GetName()));
-    }
-
    private:
     std::expected<void, std::string> ParsePositional(std::span<const std::string> context, size_t index) {
         if (index >= context.size()) {

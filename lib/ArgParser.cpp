@@ -66,6 +66,11 @@ std::expected<void, std::string> ArgParser::Parse(std::span<const std::string> c
 
         std::shared_ptr<IArgument> ptr = argument.value();
         if (ptr->IsPositional()) {
+            if (full_name_map.contains(ptr->GetName())) {
+                return std::unexpected("Several arguments with same full name is not allowed: " +
+                                       std::string(ptr->GetName()));
+            }
+            full_name_map[ptr->GetName()] = ptr;
             if (!positional_args.empty() && positional_args.back()->IsMultiple()) {
                 return std::unexpected("Positionals after multiple positionals is not allowed");
             }
