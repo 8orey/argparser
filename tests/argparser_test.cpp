@@ -281,9 +281,9 @@ enum class Enumerator {
 };
 
 template<>
-struct ClassName<Enumerator> {
+struct TypeInfo<Enumerator> {
     constexpr std::string operator()() {
-        return "Enumerator";
+        return "axis-enum";
     }
 };
 

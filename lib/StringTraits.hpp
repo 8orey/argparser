@@ -84,13 +84,13 @@ struct ToStringTrait<std::string> {
 };
 
 template <typename T>
-struct ClassName {
+struct TypeInfo {
     constexpr std::string operator()();
 };
 
 #define ARGPARSER_MAKE_CLASS_NAME_FUNCTOR(T)           \
     template <>                                        \
-    constexpr std::string ClassName<T>::operator()() { \
+    constexpr std::string TypeInfo<T>::operator()() { \
         return #T;                                     \
     }
 

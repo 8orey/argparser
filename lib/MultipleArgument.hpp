@@ -28,7 +28,7 @@ class MultipleArgument : public ArgumentHeader {
     std::string GetFullDescription() override {
         std::ostringstream sbuilder;
         sbuilder << (HaveShortName() ? std::format("-{}, ", GetShortName()) : "    ");
-        sbuilder << std::format("--{}=<{}>, ", GetName(), ClassName<T>{}());
+        sbuilder << std::format("--{}=<{}>, ", GetName(), TypeInfo<T>{}());
         sbuilder << GetDescription();
 
         sbuilder << " [";
