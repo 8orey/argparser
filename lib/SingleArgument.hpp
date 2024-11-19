@@ -1,29 +1,25 @@
 #pragma once
 
-#include <string>
 #include <optional>
-#include <variant>
 #include <sstream>
+#include <string>
+#include <variant>
 
-#include "lib/BuilderConfig.hpp"
 #include "lib/ArgumentBase.hpp"
+#include "lib/BuilderConfig.hpp"
+#include "lib/StringTraits.hpp"
 
 namespace ArgumentParser {
 
-template<typename T>
-class SingleArgument: public ArgumentHeader {
-public:
-    explicit SingleArgument(BuilderConfig<T> const& config):
-        ArgumentHeader(
-            config.short_name,
-            config.full_name,
-            config.description
-        ),
-        positional(config.positional),
-        default_value(config.default_value)
-    {
+template <typename T>
+class SingleArgument : public ArgumentHeader {
+   public:
+    explicit SingleArgument(BuilderConfig<T> const &config)
+        : ArgumentHeader(config.short_name, config.full_name, config.description),
+          positional(config.positional),
+          default_value(config.default_value) {
         if (config.place) {
-            place = std::get<T*>(config.place.value());
+            place = std::get<T *>(config.place.value());
         } else {
             place = T();
         }
@@ -58,17 +54,11 @@ public:
         return res;
     }
 
-    bool IsPositional() const override {
-        return positional;
-    }
+    bool IsPositional() const override { return positional; }
 
-    bool IsMultiple() const override {
-        return false;
-    }
+    bool IsMultiple() const override { return false; }
 
-    bool IsRequired() const override {
-        return !default_value.has_value();
-    }
+    bool IsRequired() const override { return !default_value.has_value(); }
 
     std::expected<void, std::string> Parsed() override {
         if (IsRequired() && !parsed) {
@@ -108,27 +98,27 @@ public:
         return std::unexpected(res.error());
     }
 
-    T& GetValue() {
+    T &GetValue() {
         if (std::holds_alternative<T>(place)) {
             return std::get<T>(place);
         }
-        if (std::holds_alternative<T*>(place)) {
-            return *std::get<T*>(place);
+        if (std::holds_alternative<T *>(place)) {
+            return *std::get<T *>(place);
         }
         throw std::runtime_error("Argument doesn't represent value: " + std::string(GetName()));
     }
 
-    std::vector<T>& GetValues() {
+    std::vector<T> &GetValues() {
         if (std::holds_alternative<std::vector<T>>(place)) {
             return std::get<std::vector<T>>(place);
         }
-        if (std::holds_alternative<std::vector<T>*>(place)) {
-            return *std::get<std::vector<T>*>(place);
+        if (std::holds_alternative<std::vector<T> *>(place)) {
+            return *std::get<std::vector<T> *>(place);
         }
         throw std::runtime_error("Argument doesn't represent values: " + std::string(GetName()));
     }
 
-private:
+   private:
     std::expected<void, std::string> ParsePositional(std::span<const std::string> context, size_t index) {
         if (index >= context.size()) {
             return std::unexpected("Index out of range: " + std::string(GetName()));
@@ -141,68 +131,52 @@ private:
         return std::unexpected(res.error());
     }
 
-    void AddValue(T const& value) {
+    void AddValue(T const &value) {
         GetValue() = value;
         parsed = true;
     }
 
     bool positional;
     std::optional<T> default_value;
-    std::variant<T, T*> place;
+    std::variant<T, T *> place;
     bool parsed;
 };
 
-template<>
-class SingleArgument<bool>: public ArgumentHeader {
-public:
-    explicit SingleArgument(BuilderConfig<bool> const& config):
-        ArgumentHeader(
-            config.short_name,
-            config.full_name,
-            config.description
-        ),
-        parsed(false)
-    {
+template <>
+class SingleArgument<bool> : public ArgumentHeader {
+   public:
+    explicit SingleArgument(BuilderConfig<bool> const &config)
+        : ArgumentHeader(config.short_name, config.full_name, config.description), parsed(false) {
         if (config.place.has_value()) {
             place = config.place.value();
-            *std::get<bool*>(place) = config.default_value;
-        } else { // Create custom
-            place = bool(); // Single argument
+            *std::get<bool *>(place) = config.default_value;
+        } else {             // Create custom
+            place = bool();  // Single argument
             std::get<bool>(place) = config.default_value;
         }
     }
 
-    bool IsPositional() const override {
-        return false;
-    }
+    bool IsPositional() const override { return false; }
 
-    bool IsMultiple() const override {
-        return false;
-    }
+    bool IsMultiple() const override { return false; }
 
-    bool IsRequired() const override {
-        return false;
-    }
+    bool IsRequired() const override { return false; }
 
-    std::expected<void, std::string> Parsed() override {
-        return {};
-    }
+    std::expected<void, std::string> Parsed() override { return {}; }
 
     std::expected<size_t, std::string> Parse(std::span<const std::string>, size_t index) override {
-        bool& new_place = (std::holds_alternative<bool>(place) ?
-                    std::get<bool>(place) :
-                    *std::get<bool*>(place));
+        bool &new_place = (std::holds_alternative<bool>(place) ? std::get<bool>(place) : *std::get<bool *>(place));
         new_place = true;
         parsed = true;
         return index + 1;
     };
 
-    bool& GetValue() {
+    bool &GetValue() {
         if (std::holds_alternative<bool>(place)) {
             return std::get<bool>(place);
         }
-        if (std::holds_alternative<bool*>(place)) {
-            return *std::get<bool*>(place);
+        if (std::holds_alternative<bool *>(place)) {
+            return *std::get<bool *>(place);
         }
         throw std::runtime_error("Argument doesn't represent value: " + std::string(GetName()));
     }
@@ -218,9 +192,10 @@ public:
         res << GetDescription();
         return res.str();
     }
-private:
-    std::variant<bool, bool*> place;
+
+   private:
+    std::variant<bool, bool *> place;
     bool parsed;
 };
 
-} // namespace ArgumentParser
+}  // namespace ArgumentParser

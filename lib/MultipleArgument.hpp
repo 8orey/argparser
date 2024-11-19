@@ -1,28 +1,23 @@
 #pragma once
 
 #include <iostream>
-#include <vector>
-#include <variant>
 #include <sstream>
+#include <variant>
+#include <vector>
 
-#include "lib/StringTraits.hpp"
-#include "lib/BuilderConfig.hpp"
 #include "lib/ArgumentBase.hpp"
+#include "lib/BuilderConfig.hpp"
+#include "lib/StringTraits.hpp"
 
 namespace ArgumentParser {
 
-template<typename T>
-class MultipleArgument: public ArgumentHeader {
-public:
-    explicit MultipleArgument(BuilderConfig<T> const& config):
-        ArgumentHeader(
-            config.short_name,
-            config.full_name,
-            config.description
-        ),
-        positional(config.positional),
-        min_value(*config.min_value)
-    {
+template <typename T>
+class MultipleArgument : public ArgumentHeader {
+   public:
+    explicit MultipleArgument(BuilderConfig<T> const& config)
+        : ArgumentHeader(config.short_name, config.full_name, config.description),
+          positional(config.positional),
+          min_value(*config.min_value) {
         if (config.place) {
             place = std::get<std::vector<T>*>(config.place.value());
         } else {
@@ -55,17 +50,11 @@ public:
         return res;
     }
 
-    bool IsPositional() const override {
-        return positional;
-    }
+    bool IsPositional() const override { return positional; }
 
-    bool IsMultiple() const override {
-        return true;
-    }
+    bool IsMultiple() const override { return true; }
 
-    bool IsRequired() const override {
-        return min_value != 0;
-    }
+    bool IsRequired() const override { return min_value != 0; }
 
     std::expected<void, std::string> Parsed() override {
         if (min_value > GetValues().size()) {
@@ -115,7 +104,7 @@ public:
         throw std::runtime_error("Argument doesn't represent values: " + std::string(GetName()));
     }
 
-private:
+   private:
     std::expected<void, std::string> ParsePositional(std::span<const std::string> context, size_t index) {
         if (index >= context.size()) {
             return std::unexpected("Index out of range: " + std::string(GetName()));
@@ -128,15 +117,11 @@ private:
         return std::unexpected(res.error());
     }
 
-    void AddValue(T const& value) {
-        GetValues().push_back(value);
-    }
+    void AddValue(T const& value) { GetValues().push_back(value); }
 
     bool positional;
     size_t min_value;
     std::variant<std::vector<T>, std::vector<T>*> place;
 };
 
-
-
-}
+}  // namespace ArgumentParser

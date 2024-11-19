@@ -1,18 +1,17 @@
+#include "lib/ArgParser.h"
+
 #include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
 
-#include "lib/ArgParser.h"
 #include "lib/ArgumentBase.hpp"
 #include "lib/Builder.hpp"
 #include "lib/SingleArgument.hpp"
 
 namespace ArgumentParser {
 
-ArgParser::ArgParser(std::string_view name):
-    parser_name(name)
-{}
+ArgParser::ArgParser(std::string_view name) : parser_name(name) {}
 
 void ArgParser::Clear() {
     ParsedClear();
@@ -25,21 +24,12 @@ void ArgParser::ParsedClear() {
     name_value.clear();
 }
 
-void ArgParser::AddHelp(
-    char short_name,
-    std::string_view full_name,
-    std::string_view description
-) {
-    Builder<bool> new_builder{};
-    new_builder
-            .ShortName(short_name)
-            .FullName(full_name)
-            .Description(description);
-
+void ArgParser::AddHelp(char short_name, std::string_view full_name, std::string_view description) {
+    Builder<bool> new_builder{short_name, full_name, description};
     help_arg = SingleArgument<bool>(new_builder.GetConfig());
 };
 
-bool ArgParser::Help() {return need_help;}
+bool ArgParser::Help() { return need_help; }
 
 std::expected<void, std::string> ArgParser::Parse(int argc, char** argv) {
     std::vector<std::string> context(argv, argv + argc);
@@ -53,15 +43,11 @@ std::expected<void, std::string> ArgParser::Parse(std::vector<std::string> const
 
 std::expected<void, std::string> ArgParser::Parse(std::span<const std::string> context) {
     if (help_arg) {
-        for (std::string_view sv: context) {
+        for (std::string_view sv : context) {
             if (sv.starts_with("--" + std::string(help_arg->GetName()))) {
                 need_help = true;
                 return {};
-            } else if (
-                sv[0] == '-'
-                && help_arg->HaveShortName()
-                && sv.contains(help_arg->GetShortName())
-            ) {
+            } else if (sv[0] == '-' && help_arg->HaveShortName() && sv.contains(help_arg->GetShortName())) {
                 need_help = true;
                 return {};
             }
@@ -72,7 +58,7 @@ std::expected<void, std::string> ArgParser::Parse(std::span<const std::string> c
     std::unordered_map<std::string_view, std::shared_ptr<IArgument>> full_name_map;
     std::unordered_map<char, std::shared_ptr<IArgument>> short_name_map;
 
-    for (auto builder: builders) {
+    for (auto builder : builders) {
         std::expected<std::shared_ptr<IArgument>, std::string> argument = builder->build();
         if (!argument) {
             return std::unexpected(argument.error());
@@ -86,7 +72,8 @@ std::expected<void, std::string> ArgParser::Parse(std::span<const std::string> c
             positional_args.push_back(ptr);
         } else {
             if (full_name_map.contains(ptr->GetName())) {
-                return std::unexpected("Several arguments with same full name is not allowed: " + std::string(ptr->GetName()));
+                return std::unexpected("Several arguments with same full name is not allowed: " +
+                                       std::string(ptr->GetName()));
             }
             full_name_map[ptr->GetName()] = ptr;
             if (ptr->HaveShortName()) {
@@ -123,7 +110,8 @@ std::expected<void, std::string> ArgParser::Parse(std::span<const std::string> c
 
         if (full_sized) {
             size_t end = context[index].find('=');
-            std::string_view val {context[index].begin() + 2, context[index].begin() + std::min(context[index].size(), end)};
+            std::string_view val{context[index].begin() + 2,
+                                 context[index].begin() + std::min(context[index].size(), end)};
 
             if (!full_name_map.contains(val)) {
                 index++;
@@ -164,7 +152,7 @@ std::expected<void, std::string> ArgParser::Parse(std::span<const std::string> c
         return std::unexpected("Not all positional arguments parsed");
     }
 
-    for (auto const& [name, arg]: full_name_map) {
+    for (auto const& [name, arg] : full_name_map) {
         auto parse_res = arg->Parsed();
         if (!parse_res) {
             return std::unexpected(parse_res.error());
@@ -183,7 +171,7 @@ std::string ArgParser::HelpDescription() {
         out << help_arg->GetDescription() << std::endl;
     }
     out << std::endl;
-    for (auto builder: builders) {
+    for (auto builder : builders) {
         auto build_res = builder->build();
         if (!build_res) {
             throw std::runtime_error(build_res.error());
@@ -201,4 +189,4 @@ std::string ArgParser::HelpDescription() {
     return out.str();
 }
 
-} // namespace ArgumentParser
+}  // namespace ArgumentParser

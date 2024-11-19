@@ -1,13 +1,13 @@
 #pragma once
 
 #include <optional>
+#include <string_view>
 #include <variant>
 #include <vector>
-#include <string_view>
 
 namespace ArgumentParser {
 
-template<typename T>
+template <typename T>
 struct BuilderConfig {
     BuilderConfig() = default;
 
@@ -21,7 +21,7 @@ struct BuilderConfig {
     std::optional<std::variant<T*, std::vector<T>*>> place;
 };
 
-template<>
+template <>
 struct BuilderConfig<bool> {
     BuilderConfig() = default;
 
@@ -33,4 +33,4 @@ struct BuilderConfig<bool> {
     bool default_value{};
 };
 
-} // namespace ArgumentParser
+}  // namespace ArgumentParser
