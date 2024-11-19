@@ -5,6 +5,7 @@
 #include <variant>
 #include <sstream>
 
+#include "lib/StringTraits.hpp"
 #include "lib/BuilderConfig.hpp"
 #include "lib/ArgumentBase.hpp"
 

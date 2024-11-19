@@ -1,10 +1,9 @@
 #pragma once
 
-#include <cstdint>
 #include <optional>
-#include <string>
 #include <variant>
 #include <vector>
+#include <string_view>
 
 namespace ArgumentParser {
 
