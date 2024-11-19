@@ -1,10 +1,12 @@
 #pragma once
 
 #include <cstdint>
+#include <sstream>
 
 #include "lib/BuilderConfig.hpp"
 #include "lib/Builder.hpp"
-#include "lib/Argument.hpp"
+#include "lib/ArgumentBase.hpp"
+#include "lib/SingleArgument.hpp"
 
 namespace ArgumentParser {
 
@@ -41,20 +43,19 @@ public:
         if (!IsValidArgName(cfg.full_name.begin(), cfg.full_name.end())) {
             return std::unexpected("Invalid argument full name, they should contain graphical symbols");
         }
-        auto p = std::make_shared<Argument<CountedFlag>>(cfg);
-        return std::dynamic_pointer_cast<IArgument>(p);
+        return std::dynamic_pointer_cast<IArgument>(
+             std::make_shared<SingleArgument<CountedFlag>>(cfg)
+        );
     }
 
 private:
     BuilderConfig<CountedFlag> cfg;
 };
 
-
-
 template<>
-class Argument<CountedFlag>: public ArgumentHeader {
+class SingleArgument<CountedFlag>: public ArgumentHeader {
 public:
-    explicit Argument(BuilderConfig<CountedFlag> const& config):
+    explicit SingleArgument(BuilderConfig<CountedFlag> const& config):
         ArgumentHeader(
             config.short_name,
             config.full_name,

@@ -1,15 +1,16 @@
 #pragma once
 
-#include <algorithm>
 #include <cctype>
-#include <locale>
-#include <numeric>
+#include <iostream>
 #include <variant>
 #include <memory>
 
 #include "lib/BuilderConfig.hpp"
-#include "lib/Argument.hpp"
+#include "lib/ArgumentBase.hpp"
 #include "lib/StringTraits.hpp"
+
+#include "lib/MultipleArgument.hpp"
+#include "lib/SingleArgument.hpp"
 
 namespace ArgumentParser {
 
@@ -95,10 +96,19 @@ public:
         {
             return std::unexpected("Argument can't have default value and be multiple: " + std::string(cfg.full_name));
         }
-        auto p = std::make_shared<Argument<T>>(cfg);
-        return std::dynamic_pointer_cast<IArgument>(p);
-    }
 
+        std::shared_ptr<IArgument> p;
+        if (cfg.min_value) {
+            p = std::dynamic_pointer_cast<IArgument>(
+                std::make_shared<MultipleArgument<T>>(cfg)
+            );
+        } else {
+            p = std::dynamic_pointer_cast<IArgument>(
+                std::make_shared<SingleArgument<T>>(cfg)
+            );
+        }
+        return p;
+    }
 private:
     BuilderConfig<T> cfg;
 };
@@ -115,9 +125,9 @@ public:
         if (!IsValidArgName(cfg.full_name.begin(), cfg.full_name.end())) {
             return std::unexpected("Invalid argument full name, they should contain graphical symbols");
         }
-
-        auto p = std::make_shared<Argument<bool>>(cfg);
-        return std::dynamic_pointer_cast<IArgument>(p);
+        return std::dynamic_pointer_cast<IArgument>(
+            std::make_shared<SingleArgument<bool>>(cfg)
+        );
     }
 
 private:

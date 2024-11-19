@@ -1,11 +1,12 @@
 #pragma once
 
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <unordered_map>
 
-#include "lib/Argument.hpp"
+#include "lib/ArgumentBase.hpp"
 #include "lib/Builder.hpp"
 
 namespace ArgumentParser {
@@ -88,9 +89,12 @@ public:
         if (!name_value.contains(full_name)) {
             throw std::invalid_argument("full_name: '" + std::string(full_name) + "', doesn't contains in arguments");
         }
-
-        if (Argument<T>* arg = dynamic_cast<Argument<T>*>(name_value[full_name].get())) {
-            return arg->GetValue();
+        IArgument* arg = name_value[full_name].get();
+        if (arg->IsMultiple()) {
+            throw std::invalid_argument("Argument with this name are multiple name: " + std::string(arg->GetName()));
+        }
+        if (SingleArgument<T>* single_arg = dynamic_cast<SingleArgument<T>*>(arg)) {
+            return single_arg->GetValue();
         } else {
             throw std::invalid_argument("full_name: '" + std::string(full_name) + "', have another argument type");
         }
@@ -101,12 +105,15 @@ public:
         if (!name_value.contains(full_name)) {
             throw std::invalid_argument("full_name: '" + std::string(full_name) + "', doesn't contains in arguments");
         }
+        IArgument* arg = name_value[full_name].get();
 
-        if (Argument<T>* arg = dynamic_cast<Argument<T>*>(name_value[full_name].get())) {
-            return arg->GetValues();
-        } else {
-            throw std::invalid_argument("full_name: '" + std::string(full_name) + "', have another argument type");
+        if (!arg->IsMultiple()) {
+            throw std::invalid_argument("Argument with this name aren't multiple name: " + std::string(arg->GetName()));
         }
+        if (MultipleArgument<T>* arg = dynamic_cast<MultipleArgument<T>*>(name_value[full_name].get())) {
+            return arg->GetValues();
+        }
+        throw std::invalid_argument("full_name: '" + std::string(full_name) + "', have another argument type");
     }
 
     std::string& GetStringValue(std::string_view full_name);
@@ -120,7 +127,7 @@ public:
 private:
     const std::string parser_name;
 
-    std::optional<Argument<bool>> help_arg;
+    std::optional<SingleArgument<bool>> help_arg;
     bool need_help;
 
     std::vector<std::shared_ptr<IBuilder>> builders;

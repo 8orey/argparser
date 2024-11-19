@@ -1,10 +1,12 @@
+#include <iostream>
 #include <sstream>
 #include <stdexcept>
 #include <vector>
 
 #include "lib/ArgParser.h"
-#include "lib/Argument.hpp"
+#include "lib/ArgumentBase.hpp"
 #include "lib/Builder.hpp"
+#include "lib/SingleArgument.hpp"
 
 namespace ArgumentParser {
 
@@ -80,7 +82,7 @@ void ArgParser::AddHelp(
             .FullName(full_name)
             .Description(description);
 
-    help_arg = Argument<bool>(new_builder.GetConfig());
+    help_arg = SingleArgument<bool>(new_builder.GetConfig());
 };
 
 std::string& ArgParser::GetStringValue(std::string_view full_name) {
