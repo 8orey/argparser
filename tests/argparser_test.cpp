@@ -230,11 +230,11 @@ TEST(ArgParserTestSuite, MixedPositionalTest) {
 
     std::vector<std::string> paths;
 
-    parser.AddArgument<int32_t>('v', "verbose", "Verbose level");
-    parser.AddArgument<std::string>("input-path", "Input folder")
+    parser.AddArg<int32_t>('v', "verbose", "Verbose level");
+    parser.AddArg<std::string>("input-path", "Input folder")
         .Positional()
     ;
-    parser.AddArgument<std::string>("output-paths", "output files")
+    parser.AddArg<std::string>("output-paths", "output files")
         .Positional()
         .MultiValue(1)
         .StoreValues(paths)
@@ -253,9 +253,9 @@ TEST(ArgParserTestSuite, MixedPositionalTest) {
 TEST(ArgParserTestSuite, MixedShortNameTest) {
     ArgParser parser("Parser");
 
-    parser.AddArgument<CountedFlag>('v', "verbose", "Verbose level");
-    parser.AddArgument<bool>('b', "based");
-    parser.AddArgument<int32_t>('c', "amount");
+    parser.AddArg<CountedFlag>('v', "verbose", "Verbose level");
+    parser.AddArg<bool>('b', "based");
+    parser.AddArg<int32_t>('c', "amount");
 
     auto res = parser.Parse(SplitString("app -vbvc 10"));
     ASSERT_TRUE(res);
@@ -268,7 +268,7 @@ TEST(ArgParserTestSuite, MixedShortNameTest) {
 TEST(ArgParserTestSuite, CountedFlagTest) {
     ArgParser parser("parser");
 
-    parser.AddArgument<CountedFlag>('v', "verbose", "Verbose level");
+    parser.AddArg<CountedFlag>('v', "verbose", "Verbose level");
 
     auto res = parser.Parse(SplitString("app -vvv -v --verbose -v"));
 
@@ -317,7 +317,7 @@ TEST(ArgParserTestSuite, CustomEnumParseTest) {
 
     Enumerator place = Enumerator::Y;
 
-    parser.AddArgument<Enumerator>('a', "main-axis", "main supported axis")
+    parser.AddArg<Enumerator>('a', "main-axis", "main supported axis")
         .StoreValue(place)
     ;
 
@@ -332,7 +332,7 @@ TEST(ArgParserTestSuite, CustomMultipleEnumParseTest) {
 
     std::vector<Enumerator> axis_order;
 
-    parser.AddArgument<Enumerator>('a', "axis", "axis order")
+    parser.AddArg<Enumerator>('a', "axis", "axis order")
         .StoreValues(axis_order)
         .MultiValue(3)
     ;

@@ -14,10 +14,10 @@ namespace ArgumentParser {
 
 #define ARGPARSER_MAKE_BASE_INTERFACE_ADD_GET(AddFuncName, GetFuncName, ReturnType)                                    \
     Builder<ReturnType> &AddFuncName(char short_name, std::string_view full_name, std::string_view description = "") { \
-        return AddArgument<ReturnType>(short_name, full_name, description);                                            \
+        return AddArg<ReturnType>(short_name, full_name, description);                                            \
     }                                                                                                                  \
     Builder<ReturnType> &AddFuncName(std::string_view full_name, std::string_view description = "") {                  \
-        return AddArgument<ReturnType>(std::nullopt, full_name, description);                                          \
+        return AddArg<ReturnType>(std::nullopt, full_name, description);                                          \
     }                                                                                                                  \
     ReturnType &GetFuncName(std::string_view full_name) { return GetArgument<ReturnType>(full_name); }
 
@@ -47,7 +47,7 @@ class ArgParser {
     std::expected<void, std::string> Parse(std::span<const std::string> args);
 
     template <typename T>
-    Builder<T> &AddArgument(std::optional<char> short_name, std::string_view full_name,
+    Builder<T> &AddArg(std::optional<char> short_name, std::string_view full_name,
                             std::string_view description = "") {
         auto new_builder = std::make_shared<Builder<T>>(short_name, full_name, description);
         builders.push_back(std::dynamic_pointer_cast<IBuilder>(new_builder));
@@ -55,9 +55,9 @@ class ArgParser {
     }
 
     template <typename T>
-    Builder<T> &AddArgument(std::string_view full_name,
+    Builder<T> &AddArg(std::string_view full_name,
                             std::string_view description = "") {
-        return AddArgument<T>(std::nullopt, full_name, description);
+        return AddArg<T>(std::nullopt, full_name, description);
     }
 
     template <typename T>
