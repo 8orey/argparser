@@ -243,7 +243,7 @@ TEST(ArgParserTestSuite, MixedPositionalTest) {
     auto res = parser.Parse(SplitString("App test/ -v 1 out1.txt out2.txt"));
     ASSERT_TRUE(res);
 
-    ASSERT_EQ(parser.GetArgument<std::string>("input-path"), "test/");
+    ASSERT_EQ(parser.GetArg<std::string>("input-path"), "test/");
 
     ASSERT_EQ(paths.size(), 2);
     ASSERT_EQ(paths[0], "out1.txt");
@@ -260,9 +260,9 @@ TEST(ArgParserTestSuite, MixedShortNameTest) {
     auto res = parser.Parse(SplitString("app -vbvc 10"));
     ASSERT_TRUE(res);
 
-    ASSERT_EQ(parser.GetArgument<CountedFlag>("verbose").GetCount(), 2);
-    ASSERT_TRUE(parser.GetArgument<bool>("based"));
-    ASSERT_EQ(parser.GetArgument<int32_t>("amount"), 10);
+    ASSERT_EQ(parser.GetArg<CountedFlag>("verbose").GetCount(), 2);
+    ASSERT_TRUE(parser.GetArg<bool>("based"));
+    ASSERT_EQ(parser.GetArg<int32_t>("amount"), 10);
 }
 
 TEST(ArgParserTestSuite, CountedFlagTest) {
@@ -273,7 +273,7 @@ TEST(ArgParserTestSuite, CountedFlagTest) {
     auto res = parser.Parse(SplitString("app -vvv -v --verbose -v"));
 
     ASSERT_TRUE(res);
-    ASSERT_EQ(parser.GetArgument<CountedFlag>("verbose").GetCount(), 6);
+    ASSERT_EQ(parser.GetArg<CountedFlag>("verbose").GetCount(), 6);
 }
 
 enum class Enumerator {

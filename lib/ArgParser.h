@@ -19,17 +19,15 @@ namespace ArgumentParser {
     Builder<ReturnType> &AddFuncName(std::string_view full_name, std::string_view description = "") {                  \
         return AddArg<ReturnType>(std::nullopt, full_name, description);                                          \
     }                                                                                                                  \
-    ReturnType &GetFuncName(std::string_view full_name) { return GetArgument<ReturnType>(full_name); }
+    ReturnType &GetFuncName(std::string_view full_name) { return GetArg<ReturnType>(full_name); }
 
 #define ARGPARSER_MAKE_BASE_INTERFACE_GET_MULTIPLE(GetFuncName, GetsFuncName, ReturnType)                             \
-    std::vector<ReturnType> &GetsFuncName(std::string_view full_name) { return GetArguments<ReturnType>(full_name); } \
+    std::vector<ReturnType> &GetsFuncName(std::string_view full_name) { return GetArgs<ReturnType>(full_name); } \
     ReturnType &GetFuncName(std::string_view full_name, size_t index) { return GetsFuncName(full_name)[index]; }
 
 class ArgParser {
    public:
     ArgParser(std::string_view name);
-    void Clear();
-    void ParsedClear();
 
     ARGPARSER_MAKE_BASE_INTERFACE_ADD_GET(AddStringArgument, GetStringValue, std::string)
     ARGPARSER_MAKE_BASE_INTERFACE_ADD_GET(AddIntArgument, GetIntValue, int32_t)
@@ -61,7 +59,7 @@ class ArgParser {
     }
 
     template <typename T>
-    T &GetArgument(std::string_view full_name) {
+    T &GetArg(std::string_view full_name) {
         if (!name_value.contains(full_name)) {
             throw std::invalid_argument("full_name: '" + std::string(full_name) + "', doesn't contains in arguments");
         }
@@ -77,7 +75,7 @@ class ArgParser {
     }
 
     template <typename T>
-    std::vector<T> &GetArguments(std::string_view full_name) {
+    std::vector<T> &GetArgs(std::string_view full_name) {
         if (!name_value.contains(full_name)) {
             throw std::invalid_argument("full_name: '" + std::string(full_name) + "', doesn't contains in arguments");
         }

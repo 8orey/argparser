@@ -13,17 +13,6 @@ namespace ArgumentParser {
 
 ArgParser::ArgParser(std::string_view name) : parser_name(name) {}
 
-void ArgParser::Clear() {
-    ParsedClear();
-    help_arg = std::nullopt;
-    builders.clear();
-}
-
-void ArgParser::ParsedClear() {
-    need_help = false;
-    name_value.clear();
-}
-
 void ArgParser::AddHelp(char short_name, std::string_view full_name, std::string_view description) {
     Builder<bool> new_builder{short_name, full_name, description};
     help_arg = SingleArgument<bool>(new_builder.GetConfig());
