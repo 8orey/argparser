@@ -25,88 +25,18 @@ void ArgParser::ParsedClear() {
     name_value.clear();
 }
 
-Builder<std::string>& ArgParser::AddStringArgument(
-    char short_name,
-    std::string_view full_name,
-    std::string_view description
-) {
-    return AddArgument<std::string>(short_name, full_name, description);
-}
-
-Builder<std::string>& ArgParser::AddStringArgument(
-    std::string_view full_name,
-    std::string_view description
-) {
-    return AddArgument<std::string>(full_name, description);
-};
-
-Builder<int32_t>& ArgParser::AddIntArgument(
-    char short_name,
-    std::string_view full_name,
-    std::string_view description
-) {
-    return AddArgument<int32_t>(short_name, full_name, description);
-};
-
-Builder<int32_t>& ArgParser::AddIntArgument(
-    std::string_view full_name,
-    std::string_view description
-) {
-    return AddArgument<int32_t>(full_name, description);
-};
-
-Builder<bool>&  ArgParser::AddFlag(
-    char short_name,
-    std::string_view full_name,
-    std::string_view description
-) {
-    return AddArgument<bool>(short_name, full_name, description);
-};
-
-Builder<bool>& ArgParser::AddFlag(
-    std::string_view full_name,
-    std::string_view description
-) {
-    return AddArgument<bool>(full_name, description);
-};
-
 void ArgParser::AddHelp(
     char short_name,
     std::string_view full_name,
     std::string_view description
 ) {
     Builder<bool> new_builder{};
-
     new_builder
             .ShortName(short_name)
             .FullName(full_name)
             .Description(description);
 
     help_arg = SingleArgument<bool>(new_builder.GetConfig());
-};
-
-std::string& ArgParser::GetStringValue(std::string_view full_name) {
-    return GetArgument<std::string>(full_name);
-};
-
-std::vector<std::string>& ArgParser::GetStringValues(std::string_view full_name) {
-    return GetArguments<std::string>(full_name);
-}
-
-int32_t& ArgParser::GetIntValue(std::string_view full_name) {
-    return GetArgument<int32_t>(full_name);
-};
-
-int32_t& ArgParser::GetIntValue(std::string_view full_name, size_t index) {
-    return GetArguments<int32_t>(full_name)[index];
-};
-
-std::vector<int32_t>& ArgParser::GetIntValues(std::string_view full_name) {
-    return GetArguments<int32_t>(full_name);
-};
-
-bool& ArgParser::GetFlag(std::string_view full_name) {
-    return GetArgument<bool>(full_name);
 };
 
 bool ArgParser::Help() {return need_help;}
