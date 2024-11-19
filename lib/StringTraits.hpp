@@ -20,7 +20,7 @@ bool IsValidArgName(ItBeg b, ItEnd e) {
 }
 
 inline bool IsValidShortName(char c) {
-    return std::isgraph(static_cast<unsigned char>(c)) && !std::isdigit(static_cast<unsigned char>(c));
+    return c != '-' && std::isgraph(static_cast<unsigned char>(c)) && !std::isdigit(static_cast<unsigned char>(c));
 }
 
 template<typename T>
