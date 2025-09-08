@@ -1,8 +1,13 @@
+#include <expected>
 #include <sstream>
 #include <fstream>
+#include <vector>
+
+#include "lib/CounterFlag.hpp"
+#include "lib/StringTraits.hpp"
 
 #include <gtest/gtest.h>
-#include <lib/ArgParser.h>
+#include "..\lib\ArgParser.h"
 
 using namespace ArgumentParser;
 
@@ -218,4 +223,125 @@ TEST(ArgParserTestSuite, HelpStringTest) {
     //     "\n"
     //     "-h, --help Display this help and exit\n"
     // );
+}
+
+TEST(ArgParserTestSuite, MixedPositionalTest) {
+    ArgParser parser("Parser");
+
+    std::vector<std::string> paths;
+
+    parser.AddArg<int32_t>('v', "verbose", "Verbose level");
+    parser.AddArg<std::string>("input-path", "Input folder")
+        .Positional()
+    ;
+    parser.AddArg<std::string>("output-paths", "output files")
+        .Positional()
+        .MultiValue(1)
+        .StoreValues(paths)
+    ;
+
+    auto res = parser.Parse(SplitString("App test/ -v 1 out1.txt out2.txt"));
+    ASSERT_TRUE(res);
+
+    ASSERT_EQ(parser.GetArg<std::string>("input-path"), "test/");
+
+    ASSERT_EQ(paths.size(), 2);
+    ASSERT_EQ(paths[0], "out1.txt");
+    ASSERT_EQ(paths[1], "out2.txt");
+}
+
+TEST(ArgParserTestSuite, MixedShortNameTest) {
+    ArgParser parser("Parser");
+
+    parser.AddArg<CountedFlag>('v', "verbose", "Verbose level");
+    parser.AddArg<bool>('b', "based");
+    parser.AddArg<int32_t>('c', "amount");
+
+    auto res = parser.Parse(SplitString("app -vbvc 10"));
+    ASSERT_TRUE(res);
+
+    ASSERT_EQ(parser.GetArg<CountedFlag>("verbose").GetCount(), 2);
+    ASSERT_TRUE(parser.GetArg<bool>("based"));
+    ASSERT_EQ(parser.GetArg<int32_t>("amount"), 10);
+}
+
+TEST(ArgParserTestSuite, CountedFlagTest) {
+    ArgParser parser("parser");
+
+    parser.AddArg<CountedFlag>('v', "verbose", "Verbose level");
+
+    auto res = parser.Parse(SplitString("app -vvv -v --verbose -v"));
+
+    ASSERT_TRUE(res);
+    ASSERT_EQ(parser.GetArg<CountedFlag>("verbose").GetCount(), 6);
+}
+
+enum class Enumerator {
+    X, Y, Z
+};
+
+template<>
+struct TypeInfo<Enumerator> {
+    constexpr std::string operator()() {
+        return "axis-enum";
+    }
+};
+
+template<>
+struct ToStringTrait<Enumerator> {
+    std::expected<std::string, std::string> operator() (Enumerator e) {
+        switch (e) {
+            case Enumerator::X: return "X";
+            case Enumerator::Y: return "Y";
+            case Enumerator::Z: return "Z";
+            default: return std::unexpected("mysterious error...");
+        }
+    }
+};
+
+template<>
+struct FromStringTrait<Enumerator> {
+    std::expected<Enumerator, std::string> operator() (std::string_view str) {
+        if (str.size() != 1) return std::unexpected("bad args count");
+        switch (str[0]) {
+            case 'X': return Enumerator::X;
+            case 'Y': return Enumerator::Y;
+            case 'Z': return Enumerator::Z;
+            default: return std::unexpected("unknown enum value");
+        }
+    }
+};
+
+TEST(ArgParserTestSuite, CustomEnumParseTest) {
+    ArgParser parser("parser");
+
+    Enumerator place = Enumerator::Y;
+
+    parser.AddArg<Enumerator>('a', "main-axis", "main supported axis")
+        .StoreValue(place)
+    ;
+
+    auto res = parser.Parse(SplitString("app --main-axis=X"));
+
+    ASSERT_TRUE(res);
+    ASSERT_EQ(place, Enumerator::X);
+}
+
+TEST(ArgParserTestSuite, CustomMultipleEnumParseTest) {
+    ArgParser parser("parser");
+
+    std::vector<Enumerator> axis_order;
+
+    parser.AddArg<Enumerator>('a', "axis", "axis order")
+        .StoreValues(axis_order)
+        .MultiValue(3)
+    ;
+
+    auto res = parser.Parse(SplitString("app --axis=X -a Y -a Z"));
+
+    ASSERT_TRUE(res);
+    ASSERT_EQ(axis_order.size(), 3);
+    ASSERT_EQ(axis_order[0], Enumerator::X);
+    ASSERT_EQ(axis_order[1], Enumerator::Y);
+    ASSERT_EQ(axis_order[2], Enumerator::Z);
 }
